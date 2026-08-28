@@ -1,24 +1,22 @@
 {
-  "name": "Diesel CFO - Tablero de Control Financiero",
+  "name": "Diesel CFO - Executive Financial Dashboard",
   "short_name": "Diesel CFO",
-  "description": "Tablero Ejecutivo de Control Financiero y Flujo de Caja para Distribuidoras de Diesel",
+  "description": "Tablero de Control Financiero Ejecutivo para Distribución de Diesel",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0284c7",
+  "background_color": "#050711",
+  "theme_color": "#050711",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%230284c7'/><text y='65' font-size='50' x='50' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>⛽</text></svg>",
+      "src": "https://cdn-icons-png.flaticon.com/512/2933/2933884.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%230284c7'/><text y='65' font-size='50' x='50' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>⛽</text></svg>",
+      "src": "https://cdn-icons-png.flaticon.com/512/2933/2933884.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }

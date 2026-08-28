@@ -1,35 +1,51 @@
-# ⛽ Tablero de Control Financiero (Diesel CFO Dashboard) & App Móvil
+# DIESEL CFO - TABLERO EJECUTIVO DE CONTROL FINANCIERO
 
-Sistema integral de **Control de Gestión Financiera y Flujo de Caja a 30 Días** diseñado específicamente para empresas de **distribución y comercialización de diésel y combustibles**, permitiendo al Director General (CEO) identificar la "temperatura" y liquidez de la empresa en menos de 5 minutos.
-
----
-
-## 📂 Contenido del Repositorio
-
-| Carpeta / Archivo | Descripción |
-| :--- | :--- |
-| 📱 **`App_Web_PWA_Android/`** | **Aplicación Web Progresiva (PWA)** instalable en Android con soporte offline, semáforos ejecutivos en tiempo real, simulador de estrés a 30 días y exportador directo a Excel (.xlsx). |
-| 🤖 **`App_Nativa_Kotlin_Android/`** | **Aplicación Nativa en Kotlin y Jetpack Compose** con Material 3, ViewModel reactivo y soporte para Android Studio. |
-| 📑 **`Documentacion_CFO/`** | **Guía Estratégica del CFO** con la matriz completa de KPIs, fórmulas matemáticas de margen unitario ($/L), Cash Runway y gestión del descalce de capital de trabajo (DSO vs DPO). |
-| 📊 **`Plantilla_Excel/`** | **Modelo de Flujo de Caja a 30 Días (CSV/Excel)** listo para abrir en Microsoft Excel o Google Sheets con proyecciones diarias de ingresos y compras de combustible. |
+> **Diseño de Vanguardia**: Interfaz moderna con estética *Dark Futuristic Glassmorphism*, halos neón dinámicos, reloj en tiempo real, anillos SVG Donut, ondas de tendencia y simulador de estrés financiero a 30 días para empresas de distribución de diesel y combustibles.
 
 ---
 
-## 🎯 Matriz de Indicadores Clave (KPIs)
+## 🌟 Características Principales de la Nueva Interfaz
 
-- **1. Cash Runway (Días de Supervivencia)**: `Saldo en Bancos / Gasto Promedio Diario` *(Meta: > 21 Días)*
-- **2. Margen Bruto por Litro ($/L)**: `(Ingreso Total - Costo Diésel - Flete) / Litros Vendidos` *(Meta: > $1.80 / L)*
-- **3. Cobertura de Pagos a 30 Días**: `(Saldo en Bancos + Cobranza Prevista) / Pagos Comprometidos` *(Meta: > 1.30x)*
-- **4. Descalce Financiero (Working Capital Gap)**: `Días Cobro Cartera (DSO) - Días Pago Terminal (DPO)` *(Meta: ≤ 7 Días)*
-- **5. Mermas y Faltantes en Tránsito (%)**: `(Litros Cargados - Litros Entregados) / Litros Cargados * 100` *(Meta: < 0.30%)*
+1. **Estética Dark Glassmorphism Premium**:
+   - Fondo oscuro profundo con resplandores radiales ambientales (azul neón y ámbar cálido).
+   - Tarjetas translúcidas con desenfoque de fondo (*backdrop blur*), bordes iluminados y micro-interacciones suaves.
+2. **Dock / Barra de Navegación Lateral**:
+   - Acceso directo al Dashboard, Matriz de KPIs, Simulador de Estrés 30D, Agenda de Pagos, Operaciones y Ajustes.
+   - Selector de tema claro/oscuro y perfil directivo.
+3. **10 Tarjetas Modulares Ejecutivas**:
+   - **Hero Greeting & Sparkline**: Saludo al Director, lema, reloj en vivo (`07:45 PM`) y gráfico de onda SVG resplandeciente.
+   - **Date & Weather / Diesel Price**: Fecha actual, clima (`27° Cloudy`) e índice de terminal Tuxpan (`$22.10/L`).
+   - **Productivity / Salud Financiera**: Anillo Donut SVG con degradado cian-magenta, métrica `78% - Great Progress!` y contador de tareas.
+   - **Focus Timer / Cash Runway**: Anillo naranja con degradado, `25:00 / 24 Días ($1.85M en Bancos)` y botón píldora interactivo `▶ Start`.
+   - **Tasks / Compromisos Críticos**: Checklist interactivo con checkboxes que actualizan el porcentaje de productividad y el anillo Donut en vivo.
+   - **Current Mood / Nivel de Liquidez**: Indicador `Focused`, onda senoidal neón animada y semáforo de riesgo bajo.
+   - **Weekly Activity / Volumen Semanal**: Gráfico de barras neón de Lun-Dom con tooltip interactivo de horas y volumen pico (`7.8h / 142k L`).
+   - **Shortcuts / Accesos Rápidos**: Cuadrícula 2x3 para registrar ventas, cobros, pagos, abrir proyección, exportar Excel y ver diagnóstico.
+   - **Upcoming Events / Agenda**: Tarjetas con fecha destacada (`25 MAY`, `26 MAY`, `28 MAY`) y semáforos de colores.
+   - **System Status / Eficiencia**: Donut `92% Optimal` y 3 barras de progreso iluminadas para cobertura, cobranza y margen.
+4. **Simulador de Estrés 30D**:
+   - Sliders para simular retraso de clientes en días, variación de costo compra $/L y variación de volumen de venta.
+   - Gráfico dinámico interactivo con Chart.js y umbral de seguridad de caja mínima.
+5. **Generador y Exportador Excel (.xlsx)**:
+   - Descarga directa en un clic con fórmulas y formato profesional usando SheetJS.
+6. **Soporte PWA Offline**:
+   - Instalable en Android, Windows, Mac y iPhone.
 
 ---
 
-## 🚀 Despliegue en Vercel
+## 📁 Estructura del Proyecto
 
-Este proyecto cuenta con archivo de configuración `vercel.json` en `App_Web_PWA_Android`.
-Para desplegar en **Vercel**:
-1. Entra a [https://vercel.com/new](https://vercel.com/new).
-2. Importa el repositorio `Soniadd12/diesel-cfo-dashboard`.
-3. Selecciona como **Root Directory** la carpeta `App_Web_PWA_Android`.
-4. Haz clic en **Deploy**.
+```
+c:\PROGRAMACIÓN\PROYECTO FINANCIERO\
+├── index.html                  # Tablero principal con diseño dark glassmorphism
+├── styles.css                  # Hoja de estilos con efectos neón y responsividad
+├── app.js                      # Motor interactivo de gráficos, SVGs, reloj y modales
+├── data_manager.js             # Base de datos local y exportador Excel SheetJS
+├── manifest.json               # Configuración de Progressive Web App (PWA)
+├── sw.js                       # Service Worker para funcionamiento sin conexión
+├── vercel.json                 # Configuración de despliegue en Vercel
+├── App_Web_PWA_Android/        # Código sincronizado de la Web App
+├── App_Nativa_Kotlin_Android/  # Proyecto nativo en Android Studio (Jetpack Compose)
+├── Documentacion_CFO/          # Guía estratégica del CFO con fórmulas y matrices
+└── Plantilla_Excel/            # Plantilla CSV para hoja de cálculo
+```

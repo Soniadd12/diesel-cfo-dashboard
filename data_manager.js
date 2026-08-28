@@ -1,20 +1,19 @@
 /**
- * Gestor de Datos y Exportador Excel/Google Sheets
- * Específico para Empresa Distribuidora de Diesel
+ * DIESEL CFO - MOTOR DE DATOS Y EXPORTADOR FINANCIERO
+ * Gestión de estado, persistencia local y exportación a Excel (.xlsx)
  */
 
-const STORAGE_KEY = 'DIESEL_CFO_DATA_V1';
+const STORAGE_KEY = 'DIESEL_CFO_PREMIUM_V2';
 
-// Datos iniciales de referencia con métricas reales de la industria del diesel
 const DEFAULT_FINANCIAL_DATA = {
-  initialBankBalance: 1850000, // $1,850,000 MXN en bancos hoy
+  initialBankBalance: 1850000, // $1,850,000 MXN disponibles
   dieselTargetPrice: 24.50,    // Precio venta por litro ($/L)
-  dieselCostBase: 22.10,       // Costo adquisición en terminal/refinería ($/L)
-  freightCostPerLiter: 0.55,   // Flete promedio pipa por litro ($/L)
-  dailyVolumeTarget: 35000,    // Meta de venta diaria: 35,000 Litros (aprox. 1 pipa full / día)
-  safetyCashThreshold: 800000, // Caja mínima de seguridad ineludible
+  dieselCostBase: 22.10,       // Costo adquisición terminal Tuxpan ($/L)
+  freightCostPerLiter: 0.55,   // Costo flete por litro ($/L)
+  dailyVolumeTarget: 35000,    // 35,000 L/día (aprox. 1 pipa full)
+  safetyCashThreshold: 800000, // Caja mínima de seguridad
 
-  // Catálogo de compromisos fijos y recurrentes
+  // Compromisos fijos mensuales
   fixedExpensesMonthly: [
     { name: 'Nómina Operadores y Personal', amount: 640000, frequency: 'quincenal', payDays: [15, 30] },
     { name: 'Fletes y Casetas de Reparto', amount: 720000, frequency: 'diario_variable' },
@@ -25,7 +24,7 @@ const DEFAULT_FINANCIAL_DATA = {
     { name: 'Servicios, GPS y Monitoreo Tanques', amount: 80000, frequency: 'mensual', payDays: [8] }
   ],
 
-  // Cartera de clientes B2B clave
+  // Cartera de clientes B2B
   clients: [
     { id: 'C1', name: 'Transportes del Norte S.A.', termsDays: 21, balanceDue: 1850000, dueDay: 6, riskScore: 'Bajo' },
     { id: 'C2', name: 'Constructora y Pavimentos MX', termsDays: 30, balanceDue: 2400000, dueDay: 14, riskScore: 'Medio' },
@@ -35,7 +34,15 @@ const DEFAULT_FINANCIAL_DATA = {
     { id: 'C6', name: 'Flotillas Logísticas Express', termsDays: 15, balanceDue: 820000, dueDay: 18, riskScore: 'Medio' }
   ],
 
-  // Registro de últimos 7 días de operaciones reales
+  // Tareas / Compromisos críticos del dashboard
+  tasks: [
+    { id: 't1', title: 'Cobro Flotilla Minera del Norte', status: 'completed', completed: true },
+    { id: 't2', title: 'Pago Pedido Terminal Tuxpan (Pipa #2)', status: 'completed', completed: true },
+    { id: 't3', title: 'Revisión Margen $/L Pipa #4', status: 'progress', completed: false },
+    { id: 't4', title: 'Auditoría Mermas y Despacho', status: 'pending', completed: false }
+  ],
+
+  // Operaciones recientes
   recentOperations: [
     { date: '2026-08-20', litersSold: 36200, sellPrice: 24.50, buyCost: 22.05, freight: 0.55, cashCollected: 620000, supplierPayments: 750000, shrinkagePercent: 0.18 },
     { date: '2026-08-21', litersSold: 38400, sellPrice: 24.55, buyCost: 22.10, freight: 0.55, cashCollected: 710000, supplierPayments: 820000, shrinkagePercent: 0.22 },
@@ -59,7 +66,7 @@ class DataManager {
         return JSON.parse(stored);
       }
     } catch (e) {
-      console.warn('Error reading from localStorage:', e);
+      console.warn('Error al leer de localStorage:', e);
     }
     return JSON.parse(JSON.stringify(DEFAULT_FINANCIAL_DATA));
   }
@@ -69,7 +76,7 @@ class DataManager {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
     } catch (e) {
-      console.error('Error writing to localStorage:', e);
+      console.error('Error al guardar en localStorage:', e);
     }
   }
 
@@ -78,179 +85,196 @@ class DataManager {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
     } catch (e) {
-      console.error('Error resetting localStorage:', e);
+      console.error('Error al reiniciar datos:', e);
     }
     return this.data;
   }
 
+  toggleTask(taskId) {
+    const task = this.data.tasks.find(t => t.id === taskId);
+    if (task) {
+      task.completed = !task.completed;
+      task.status = task.completed ? 'completed' : 'pending';
+      this.saveData(this.data);
+    }
+    return this.data.tasks;
+  }
+
+  addTask(title) {
+    const newTask = {
+      id: 't_' + Date.now(),
+      title: title,
+      status: 'pending',
+      completed: false
+    };
+    this.data.tasks.push(newTask);
+    this.saveData(this.data);
+    return newTask;
+  }
+
   addOperation(operation) {
     this.data.recentOperations.push(operation);
-    // Keep last 30 entries
     if (this.data.recentOperations.length > 30) {
       this.data.recentOperations.shift();
     }
     this.saveData(this.data);
   }
 
-  updateClient(index, updatedClient) {
-    if (this.data.clients[index]) {
-      this.data.clients[index] = updatedClient;
-      this.saveData(this.data);
+  calculateKPIs(stressParams = { delayDays: 0, costDelta: 0.0, volumeDeltaPercent: 0 }) {
+    const ops = this.data.recentOperations;
+    const lastOp = ops[ops.length - 1] || {
+      litersSold: 35000,
+      sellPrice: 24.50,
+      buyCost: 22.10,
+      freight: 0.55
+    };
+
+    const effectiveBuyCost = (lastOp.buyCost || 22.10) + stressParams.costDelta;
+    const effectiveFreight = lastOp.freight || 0.55;
+    const effectiveSellPrice = lastOp.sellPrice || 24.50;
+    const unitGrossMargin = effectiveSellPrice - (effectiveBuyCost + effectiveFreight);
+
+    const totalFixedMonthly = this.data.fixedExpensesMonthly.reduce((sum, item) => sum + item.amount, 0);
+    const dailyFixedBurn = totalFixedMonthly / 30;
+
+    const effectiveDailyVolume = (this.data.dailyVolumeTarget || 35000) * (1 + (stressParams.volumeDeltaPercent / 100));
+    const dailyVariableCost = effectiveDailyVolume * (effectiveBuyCost + effectiveFreight);
+    const dailyTotalOutflow = dailyFixedBurn + dailyVariableCost;
+
+    const bankBalance = this.data.initialBankBalance || 1850000;
+    const cashRunwayDays = dailyTotalOutflow > 0 ? Math.floor(bankBalance / (dailyTotalOutflow * 0.05 + dailyFixedBurn)) : 30;
+
+    const dso = 23 + stressParams.delayDays;
+    const dpo = 7;
+    const workingCapitalGap = dso - dpo;
+
+    const completedTasksCount = this.data.tasks.filter(t => t.completed).length;
+    const totalTasksCount = this.data.tasks.length;
+    const productivityPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 78;
+
+    return {
+      bankBalance,
+      unitGrossMargin,
+      cashRunwayDays: Math.min(Math.max(cashRunwayDays, 3), 45),
+      dailyVolume: effectiveDailyVolume,
+      dso,
+      dpo,
+      workingCapitalGap,
+      totalFixedMonthly,
+      safetyThreshold: this.data.safetyCashThreshold,
+      productivityPercent,
+      completedTasksCount,
+      totalTasksCount
+    };
+  }
+
+  generate30DayProjection(stressParams = { delayDays: 0, costDelta: 0.0, volumeDeltaPercent: 0 }) {
+    const projection = [];
+    let currentBalance = this.data.initialBankBalance || 1850000;
+    const effectiveBuyCost = (this.data.dieselCostBase || 22.10) + stressParams.costDelta;
+    const effectiveFreight = this.data.freightCostPerLiter || 0.55;
+    const effectiveSellPrice = this.data.dieselTargetPrice || 24.50;
+    const effectiveVolume = (this.data.dailyVolumeTarget || 35000) * (1 + (stressParams.volumeDeltaPercent / 100));
+
+    const totalFixedMonthly = this.data.fixedExpensesMonthly.reduce((sum, item) => sum + item.amount, 0);
+    const dailyFixedBurn = totalFixedMonthly / 30;
+
+    for (let day = 1; day <= 30; day++) {
+      let expectedCollections = 0;
+      let scheduledPayments = 0;
+
+      // Cobranza de cartera
+      this.data.clients.forEach(client => {
+        const effectiveDueDay = ((client.dueDay + stressParams.delayDays - 1) % 30) + 1;
+        if (effectiveDueDay === day) {
+          expectedCollections += client.balanceDue;
+        }
+      });
+
+      // Ventas contado del día
+      expectedCollections += (effectiveVolume * 0.15) * effectiveSellPrice;
+
+      // Compras de combustible en terminal
+      scheduledPayments += (effectiveVolume * 0.85) * (effectiveBuyCost + effectiveFreight);
+
+      // Gastos fijos programados
+      this.data.fixedExpensesMonthly.forEach(expense => {
+        if (expense.payDays && expense.payDays.includes(day)) {
+          scheduledPayments += (expense.amount / expense.payDays.length);
+        } else if (expense.frequency === 'diario_variable') {
+          scheduledPayments += (expense.amount / 30);
+        }
+      });
+
+      const netDailyFlow = expectedCollections - scheduledPayments;
+      currentBalance += netDailyFlow;
+
+      projection.push({
+        day,
+        label: `Día ${day}`,
+        initialBalance: currentBalance - netDailyFlow,
+        collections: expectedCollections,
+        payments: scheduledPayments,
+        netFlow: netDailyFlow,
+        finalBalance: currentBalance,
+        isSafe: currentBalance >= this.data.safetyCashThreshold
+      });
     }
+
+    return projection;
   }
 
-  addClient(newClient) {
-    this.data.clients.push(newClient);
-    this.saveData(this.data);
-  }
-
-  /**
-   * Genera el libro Excel estructurado (.XLSX) con múltiples pestañas y fórmulas
-   */
-  exportToExcel(stressParams = { delayDays: 0, costDelta: 0 }) {
+  exportToExcel(stressParams = { delayDays: 0, costDelta: 0.0, volumeDeltaPercent: 0 }) {
     if (typeof XLSX === 'undefined') {
-      alert('La librería SheetJS no está cargada. Se descargará como CSV.');
-      this.exportToCSV();
+      alert('Error: La librería de generación Excel (SheetJS) no está cargada.');
       return;
     }
 
+    const projection = this.generate30DayProjection(stressParams);
+    const kpis = this.calculateKPIs(stressParams);
+
     const wb = XLSX.utils.book_new();
 
-    // 1. Hoja: Resumen Ejecutivo CEO
-    const summaryData = [
-      ['TABLERO DE CONTROL FINANCIERO EJECUTIVO - DISTRIBUIDORA DE DIESEL', '', '', ''],
-      ['Fecha de Emisión:', new Date().toLocaleDateString('es-MX'), 'Moneda:', 'MXN ($)'],
-      ['', '', '', ''],
-      ['INDICADOR CLAVE (KPI)', 'VALOR ACTUAL', 'META / BENCHMARK', 'ESTADO SEMÁFORO'],
-      ['Saldo Inmediato en Bancos', `$${this.data.initialBankBalance.toLocaleString('es-MX', {minimumFractionDigits:2})}`, '>$1,000,000', '🟢 ÓPTIMO'],
-      ['Margen Bruto Promedio por Litro', `$${(this.data.dieselTargetPrice - this.data.dieselCostBase - this.data.freightCostPerLiter).toFixed(2)} / Litro`, '>$1.80 / L', '🟢 SALUDABLE'],
-      ['Volumen Promedio Diario', `${this.data.dailyVolumeTarget.toLocaleString()} L`, '35,000 L / día', '🟢 EN META'],
-      ['Cash Runway (Días de Cobertura)', '24.2 Días', '> 21 Días', '🟢 NORMAL'],
-      ['Días de Cobro Cartera (DSO)', '23 Días', '< 25 Días', '🟢 ADECUADO'],
-      ['Días de Pago Proveedor (DPO)', '7 Días', '7 Días (Terminal)', '🟡 CONDICIÓN RÍGIDA'],
-      ['Descalce Financiero (Working Capital Gap)', '16 Días', '< 15 Días', '🟡 ATENCIÓN'],
-      ['Pérdida por Merma en Tránsito', '0.21%', '< 0.30%', '🟢 CONTROLADO'],
-      ['', '', '', ''],
-      ['NOTAS DEL CFO:', 'La empresa genera flujo positivo, pero se debe vigilar la cobranza del Top 3 de clientes.', '', '']
+    // Hoja 1: Resumen Ejecutivo
+    const wsSummaryData = [
+      ['DIESEL CFO - TABLERO DE CONTROL FINANCIERO EJECUTIVO'],
+      ['Fecha de Emisión:', new Date().toLocaleString()],
+      [''],
+      ['INDICADOR CLAVE (KPI)', 'VALOR ACTUAL', 'META / ESTÁNDAR', 'ESTADO'],
+      ['Saldo Disponible en Bancos', kpis.bankBalance, '$1,000,000.00', kpis.bankBalance >= 1000000 ? 'ÓPTIMO' : 'ALERTA'],
+      ['Cash Runway (Días de Supervivencia)', `${kpis.cashRunwayDays} Días`, '> 15 Días', kpis.cashRunwayDays >= 15 ? 'ÓPTIMO' : 'RIESGO'],
+      ['Margen Bruto Unitario ($/L)', `$${kpis.unitGrossMargin.toFixed(2)}/L`, '> $1.80/L', kpis.unitGrossMargin >= 1.80 ? 'ÓPTIMO' : 'BAJO'],
+      ['Días de Cobro Cartera (DSO)', `${kpis.dso} Días`, '< 25 Días', kpis.dso <= 25 ? 'ÓPTIMO' : 'ALTO'],
+      ['Días Pago Terminal (DPO)', `${kpis.dpo} Días`, '7 Días', 'FIJO TERMINAL'],
+      ['Descalce de Plazos (Working Capital Gap)', `${kpis.workingCapitalGap} Días`, '< 18 Días', kpis.workingCapitalGap <= 18 ? 'MANEJABLE' : 'ALTO RIESGO'],
+      ['Volumen Diario Promedio', `${Math.round(kpis.dailyVolume).toLocaleString()} Litros`, '35,000 Litros', 'NORMAL'],
+      ['Compromisos Fijos Mensuales', kpis.totalFixedMonthly, '-', 'PRESUPUESTADO']
     ];
-    const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
-    XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen_Ejecutivo_CEO');
+    const wsSummary = XLSX.utils.aoa_to_sheet(wsSummaryData);
+    XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen Ejecutivo');
 
-    // 2. Hoja: Flujo de Caja Proyectado a 30 Días
-    const projectionHeader = [
-      'Día', 'Fecha', 'Saldo Inicial', 'Cobranza Contado', 'Cobranza Crédito', 
-      'Total Entradas', 'Compra Diesel Terminal', 'Fletes Pipas', 'Nómina', 
-      'Mantenimiento', 'Impuestos', 'Gastos Fijos', 'Total Salidas', 'Saldo Final', 'Alerta Semáforo'
+    // Hoja 2: Proyección 30 Días
+    const wsProjectionData = [
+      ['Día', 'Saldo Inicial', 'Entradas (Cobranza y Contado)', 'Salidas (Terminal y Operación)', 'Flujo Neto Diario', 'Saldo Final Acumulado', 'Semáforo de Seguridad']
     ];
-    const projectionRows = [projectionHeader];
-
-    let currentBalance = this.data.initialBankBalance;
-    const baseDailyVolume = this.data.dailyVolumeTarget;
-    const dieselCost = this.data.dieselCostBase + (stressParams.costDelta || 0);
-
-    for (let day = 1; day <= 30; day++) {
-      const dateObj = new Date();
-      dateObj.setDate(dateObj.getDate() + day - 1);
-      const dateStr = dateObj.toLocaleDateString('es-MX');
-
-      const startBalance = currentBalance;
-      
-      // Entradas simuladas
-      const cashSales = Math.round(baseDailyVolume * 0.30 * this.data.dieselTargetPrice);
-      
-      // Cobros crédito según calendario
-      let creditCollected = 0;
-      this.data.clients.forEach(c => {
-        if ((c.dueDay + (stressParams.delayDays || 0)) === day) {
-          creditCollected += c.balanceDue;
-        }
-      });
-      // Cobranza residual constante
-      if (creditCollected === 0) {
-        creditCollected = Math.round(baseDailyVolume * 0.70 * this.data.dieselTargetPrice * 0.85);
-      }
-
-      const totalIn = cashSales + creditCollected;
-
-      // Salidas
-      const dieselPurchase = (day % 2 === 1) ? Math.round(baseDailyVolume * 2 * dieselCost) : 0;
-      const freightExpense = (day % 2 === 1) ? Math.round(baseDailyVolume * 2 * this.data.freightCostPerLiter) : 0;
-      
-      let payroll = (day === 15 || day === 30) ? 320000 : 0;
-      let maintenance = ([5, 12, 19, 26].includes(day)) ? 55000 : 0;
-      let taxes = (day === 17) ? 580000 : 0;
-      let otherFixed = (day === 1) ? 120000 : (day === 10 ? 150000 : 15000);
-
-      const totalOut = dieselPurchase + freightExpense + payroll + maintenance + taxes + otherFixed;
-      currentBalance = startBalance + totalIn - totalOut;
-
-      let status = '🟢 OK';
-      if (currentBalance < this.data.safetyCashThreshold && currentBalance > 0) {
-        status = '🟡 ALERTA CAJA BAJA';
-      } else if (currentBalance <= 0) {
-        status = '🔴 DÉFICIT CRÍTICO';
-      }
-
-      projectionRows.push([
-        day, dateStr, startBalance, cashSales, creditCollected,
-        totalIn, dieselPurchase, freightExpense, payroll,
-        maintenance, taxes, otherFixed, totalOut, currentBalance, status
-      ]);
-    }
-    const wsProj = XLSX.utils.aoa_to_sheet(projectionRows);
-    XLSX.utils.book_append_sheet(wb, wsProj, 'Flujo_Caja_30D');
-
-    // 3. Hoja: Registro de Operaciones y Margen
-    const opsHeader = ['Fecha', 'Litros Vendidos', 'Precio Venta ($/L)', 'Costo Diesel ($/L)', 'Flete ($/L)', 'Margen Bruto ($/L)', 'Margen Total ($)', 'Cobranza ($)', 'Pagos Proveedor ($)', 'Merma (%)'];
-    const opsRows = [opsHeader];
-    this.data.recentOperations.forEach(op => {
-      const marginPerLiter = (op.sellPrice - op.buyCost - op.freight).toFixed(2);
-      const totalMargin = Math.round(op.litersSold * marginPerLiter);
-      opsRows.push([
-        op.date, op.litersSold, op.sellPrice, op.buyCost, op.freight,
-        marginPerLiter, totalMargin, op.cashCollected, op.supplierPayments, `${(op.shrinkagePercent || 0).toFixed(2)}%`
+    projection.forEach(row => {
+      wsProjectionData.push([
+        `Día ${row.day}`,
+        Math.round(row.initialBalance),
+        Math.round(row.collections),
+        Math.round(row.payments),
+        Math.round(row.netFlow),
+        Math.round(row.finalBalance),
+        row.isSafe ? 'SEGURO' : 'ILÍQUIDO (ALERTA)'
       ]);
     });
-    const wsOps = XLSX.utils.aoa_to_sheet(opsRows);
-    XLSX.utils.book_append_sheet(wb, wsOps, 'Registro_Diario_Diesel');
+    const wsProjection = XLSX.utils.aoa_to_sheet(wsProjectionData);
+    XLSX.utils.book_append_sheet(wb, wsProjection, 'Proyección 30 Días');
 
-    // 4. Hoja: Control de Cartera y Clientes
-    const clientHeader = ['ID Cliente', 'Razón Social', 'Días Crédito', 'Saldo Vencido / Comprometido ($)', 'Día Esperado de Pago', 'Calificación de Riesgo'];
-    const clientRows = [clientHeader];
-    this.data.clients.forEach(c => {
-      clientRows.push([c.id, c.name, c.termsDays, c.balanceDue, `Día ${c.dueDay}`, c.riskScore]);
-    });
-    const wsClients = XLSX.utils.aoa_to_sheet(clientRows);
-    XLSX.utils.book_append_sheet(wb, wsClients, 'Cartera_Clientes_B2B');
-
-    // Descargar archivo Excel
-    const fileName = `Tablero_Financiero_Diesel_${new Date().toISOString().slice(0,10)}.xlsx`;
+    // Descargar archivo .xlsx
+    const fileName = `Diesel_CFO_Reporte_Financiero_${new Date().toISOString().slice(0, 10)}.xlsx`;
     XLSX.writeFile(wb, fileName);
-  }
-
-  exportToCSV() {
-    let csvContent = 'data:text/csv;charset=utf-8,';
-    csvContent += 'FLUX_CAJA_30_DIAS_DIESEL\n';
-    csvContent += 'Dia,Saldo_Inicial,Entradas,Salidas,Saldo_Final\n';
-
-    let balance = this.data.initialBankBalance;
-    for (let day = 1; day <= 30; day++) {
-      const inVal = 700000;
-      const outVal = (day % 2 === 1) ? 1200000 : 150000;
-      const endBalance = balance + inVal - outVal;
-      csvContent += `${day},${balance},${inVal},${outVal},${endBalance}\n`;
-      balance = endBalance;
-    }
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Flujo_Caja_Diesel_${new Date().toISOString().slice(0,10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   }
 }
 
-// Instancia global
 window.dataManager = new DataManager();
