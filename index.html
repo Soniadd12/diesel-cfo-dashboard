@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Diesel CFO - Executive Control Dashboard</title>
+  <title>Diesel CFO - Tablero de Control Financiero</title>
   
   <!-- PWA & Android Meta Tags -->
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#050711">
+  <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Diesel CFO">
 
-  <!-- Fonts & Icons -->
+  <!-- Icons & Fonts -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   
   <!-- Chart.js & SheetJS (Excel Generator) -->
@@ -24,550 +24,488 @@
 </head>
 <body>
 
-  <div class="app-layout">
+  <div class="app-container">
     
-    <!-- ====================================================================
-         LEFT SIDEBAR / DOCK NAVIGATION
-         ==================================================================== -->
-    <aside class="sidebar-dock">
-      <div class="dock-top">
-        <a href="#" class="dock-btn active" title="Dashboard Principal" data-action="home">
-          <i class="fa-solid fa-house"></i>
-        </a>
-        <a href="#" class="dock-btn" title="Matriz de KPIs" data-action="open-kpis">
-          <i class="fa-solid fa-table-cells-large"></i>
-        </a>
-        <a href="#" class="dock-btn" title="Proyección 30D y Simulador" data-action="open-simulator">
-          <i class="fa-solid fa-chart-line"></i>
-        </a>
-        <a href="#" class="dock-btn" title="Agenda de Vencimientos" data-action="open-simulator">
-          <i class="fa-solid fa-calendar-days"></i>
-        </a>
-        <a href="#" class="dock-btn" title="Operaciones y Transacciones" data-action="open-sales">
-          <i class="fa-solid fa-folder"></i>
-        </a>
-        <a href="#" class="dock-btn" title="Ajustes y Parámetros" data-action="open-kpis">
-          <i class="fa-solid fa-gear"></i>
-        </a>
+    <!-- Executive Header -->
+    <header class="header">
+      <div class="header-title-box">
+        <div class="header-icon">⛽</div>
+        <div>
+          <h1 class="header-title">DIESEL CFO</h1>
+          <div class="header-subtitle">Control Ejecutivo de Gestión</div>
+        </div>
       </div>
+      <button class="btn-secondary" id="btn-export-excel" style="padding: 6px 10px; font-size: 0.75rem;">
+        <i class="fa-solid fa-file-excel" style="color: #10b981;"></i> Excel
+      </button>
+    </header>
 
-      <div class="dock-bottom">
-        <button class="dock-theme-toggle" id="theme-toggle-btn" title="Cambiar Tema">
-          <i class="fa-regular fa-sun dock-theme-icon"></i>
-          <span>Light</span>
-        </button>
+    <!-- ========================================== -->
+    <!-- VISTA 1: DASHBOARD (TEMPERATURA GENERAL)   -->
+    <!-- ========================================== -->
+    <main id="view-dashboard" class="view-section active">
+      
+      <!-- Big Hero Widget: Temperatura CEO en 5 minutos -->
+      <div class="card temperature-hero">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-gauge-high"></i> TEMPERATURA DE LA EMPRESA</span>
+          <span id="hero-status-badge" class="temp-badge badge-green">🟢 ÓPTIMA</span>
+        </div>
         
-        <div class="dock-profile" title="Perfil Directivo" data-action="open-kpis">
-          <div class="dock-avatar">A</div>
-          <div class="dock-user-label">
-            <span>Aaru</span>
-            <i class="fa-solid fa-chevron-right" style="font-size: 0.55rem;"></i>
+        <div style="font-size: 0.75rem; color: #94a3b8;">Saldo Disponible Inmediato (Bancos)</div>
+        <div class="temp-main-metric" id="val-bank-balance">$1,850,000.00</div>
+        
+        <div class="temp-detail-grid">
+          <div class="temp-sub-item">
+            <span class="temp-sub-label">Cash Runway (Supervivencia)</span>
+            <span class="temp-sub-val" id="val-runway-days" style="color: #38bdf8;">24 Días</span>
+          </div>
+          <div class="temp-sub-item">
+            <span class="temp-sub-label">Margen Bruto Unitario</span>
+            <span class="temp-sub-val" id="val-unit-margin" style="color: #34d399;">$1.85 / L</span>
+          </div>
+          <div class="temp-sub-item">
+            <span class="temp-sub-label">Volumen Promedio Diario</span>
+            <span class="temp-sub-val" id="val-daily-volume">35,000 L</span>
+          </div>
+          <div class="temp-sub-item">
+            <span class="temp-sub-label">Pérdida por Mermas</span>
+            <span class="temp-sub-val" style="color: #cbd5e1;">0.21% (Normal)</span>
           </div>
         </div>
       </div>
-    </aside>
 
-    <!-- ====================================================================
-         MAIN CONTENT GRID (10 CARDS EXACTLY AS MOCKUP)
-         ==================================================================== -->
-    <main class="main-content">
-      <div class="dashboard-grid">
-
-        <!-- CARD 1 (Top Left): Greeting & Neon Wave Hero -->
-        <section class="glass-card card-greeting">
-          <div class="card-header-flex">
-            <div class="greeting-text-box">
-              <div class="greeting-sub">Good Evening,</div>
-              <h1 class="greeting-name">Aaru</h1>
-              <div class="greeting-quote">Stay focused and make it happen.</div>
-            </div>
-            <div class="pill-badge" id="live-clock">07:45 PM</div>
-          </div>
-          
-          <div class="greeting-wave-container">
-            <svg id="hero-wave-svg" class="wave-svg" viewBox="0 0 340 65"></svg>
-          </div>
-        </section>
-
-        <!-- CARD 2 (Top Right): Date & Weather / Fuel Price Widget -->
-        <section class="glass-card card-weather">
-          <div>
-            <div class="date-heading" id="live-date-heading">May 24, 2025</div>
-            <div class="day-subheading" id="live-day-sub">Saturday</div>
-          </div>
-
-          <div class="weather-content-row">
-            <div class="weather-icon-box">
-              <i class="fa-solid fa-cloud-sun"></i>
-            </div>
-            <div>
-              <div class="weather-temp">27°</div>
-              <div class="weather-desc">Cloudy</div>
-            </div>
-          </div>
-
-          <div class="card-header-flex" style="margin-bottom: 0;">
-            <div class="weather-hi-lo">
-              <span>H: 31°</span>
-              <span>L: 21°</span>
-            </div>
-            <div class="fuel-pill-ticker" title="Índice Terminal Tuxpan">
-              <i class="fa-solid fa-gas-pump"></i> Diesel $22.10/L
-            </div>
-          </div>
-        </section>
-
-        <!-- CARD 3 (Row 2 Left): Productivity / Salud Financiera -->
-        <section class="glass-card card-productivity">
-          <div class="card-header-flex">
-            <span class="card-title-sm">Productivity</span>
-            <div class="pill-badge" data-action="open-kpis">
-              <span>Today</span>
-              <i class="fa-solid fa-chevron-down" style="font-size: 0.6rem;"></i>
-            </div>
-          </div>
-
-          <div class="prod-body">
-            <div class="prod-left">
-              <div class="prod-big-num" id="prod-percent-val">78<span>%</span></div>
-              <div class="prod-status-text">Great Progress!</div>
-              
-              <div class="prod-sub-stats">
-                <div class="prod-sub-stat-item">
-                  <span class="prod-sub-label">Tasks Completed</span>
-                  <span class="prod-sub-value" id="prod-completed-tasks">14</span>
-                </div>
-                <div class="prod-sub-stat-item">
-                  <span class="prod-sub-label">Total Tasks</span>
-                  <span class="prod-sub-value" id="prod-total-tasks">18</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Glowing SVG Donut Ring -->
-            <div class="donut-container">
-              <svg class="donut-svg" viewBox="0 0 100 100">
-                <defs>
-                  <linearGradient id="prodDonutGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#00d2ff" />
-                    <stop offset="70%" stop-color="#3b82f6" />
-                    <stop offset="100%" stop-color="#a855f7" />
-                  </linearGradient>
-                </defs>
-                <circle class="donut-circle-bg" cx="50" cy="50" r="38"></circle>
-                <circle id="prod-donut-circle" class="donut-circle-val" cx="50" cy="50" r="38" stroke="url(#prodDonutGrad)"></circle>
-              </svg>
-            </div>
-          </div>
-        </section>
-
-        <!-- CARD 4 (Row 2 Right): Focus Timer / Cash Runway & Flujo Inmediato -->
-        <section class="glass-card card-focus-timer">
-          <div class="card-header-flex" style="width: 100%;">
-            <span class="card-title-sm">Focus Timer</span>
-            <span class="pill-badge badge-orange" id="kpi-margin-badge">$1.85/L</span>
-          </div>
-
-          <div class="focus-ring-wrapper">
-            <svg class="focus-ring-svg" viewBox="0 0 140 140">
-              <defs>
-                <linearGradient id="focusRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#f97316" />
-                  <stop offset="60%" stop-color="#fb923c" />
-                  <stop offset="100%" stop-color="#ec4899" />
-                </linearGradient>
-              </defs>
-              <circle class="focus-ring-bg" cx="70" cy="70" r="54"></circle>
-              <circle id="focus-ring-circle" class="focus-ring-progress" cx="70" cy="70" r="54" stroke="url(#focusRingGrad)"></circle>
-            </svg>
-
-            <div class="focus-center-text">
-              <div class="focus-time-display" id="focus-time-metric">25:00</div>
-              <div class="focus-mode-label">Deep Work</div>
-            </div>
-          </div>
-
-          <button class="btn-start-pill" id="btn-focus-start">
-            <i class="fa-solid fa-play" style="font-size: 0.7rem; color: #f97316;"></i> Start
-          </button>
-        </section>
-
-        <!-- CARD 5 (Row 3 Left): Tasks / Compromisos Críticos -->
-        <section class="glass-card card-tasks">
-          <div class="card-header-flex">
-            <span class="card-title-sm">Tasks</span>
-            <button class="btn-icon-add" id="btn-add-task" title="Agregar Compromiso">
-              <i class="fa-solid fa-plus"></i>
-            </button>
-          </div>
-
-          <div class="task-list" id="task-list-container">
-            <!-- Rendered by app.js -->
-            <div class="task-item completed">
-              <div class="task-left">
-                <div class="task-check-circle"><i class="fa-solid fa-check"></i></div>
-                <span class="task-title">UI/UX Research</span>
-              </div>
-              <span class="task-status-pill status-completed">Completed</span>
-            </div>
-
-            <div class="task-item completed">
-              <div class="task-left">
-                <div class="task-check-circle"><i class="fa-solid fa-check"></i></div>
-                <span class="task-title">Design Dashboard</span>
-              </div>
-              <span class="task-status-pill status-completed">Completed</span>
-            </div>
-
-            <div class="task-item">
-              <div class="task-left">
-                <div class="task-check-circle"><i class="fa-solid fa-check"></i></div>
-                <span class="task-title">Prototype App</span>
-              </div>
-              <span class="task-status-pill status-progress">In Progress</span>
-            </div>
-
-            <div class="task-item">
-              <div class="task-left">
-                <div class="task-check-circle"><i class="fa-solid fa-check"></i></div>
-                <span class="task-title">User Testing</span>
-              </div>
-              <span class="task-status-pill status-pending">Pending</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- CARD 6 (Row 3 Right): Current Mood / Liquidez & Sine Wave -->
-        <section class="glass-card card-mood">
-          <div>
-            <div class="card-title-sm">Current Mood</div>
-            <div class="mood-status-title">Focused</div>
-          </div>
-
-          <div class="mood-wave-box">
-            <svg id="mood-wave-svg" class="mood-wave-svg" viewBox="0 0 340 60"></svg>
-          </div>
-
-          <div class="mood-footer">
-            <span class="mood-footer-label">Distractions</span>
-            <span class="mood-footer-val">
-              <i class="fa-solid fa-circle" style="font-size: 0.45rem;"></i> Low
-            </span>
-          </div>
-        </section>
-
-        <!-- CARD 7 (Row 4 Left): Weekly Activity / Barras de Volumen -->
-        <section class="glass-card card-weekly-activity">
-          <div class="card-header-flex">
-            <span class="card-title-sm">Weekly Activity</span>
-            <div class="pill-badge">
-              <span>This Week</span>
-              <i class="fa-solid fa-chevron-down" style="font-size: 0.6rem;"></i>
-            </div>
-          </div>
-
-          <div class="bars-chart-wrapper">
-            <div class="peak-pill-badge" id="peak-vol-badge">7.8h</div>
-
-            <div class="weekly-bars-grid">
-              <div class="bar-column">
-                <div class="bar-pill" style="height: 48px;"></div>
-                <span class="bar-day-label">Mon</span>
-              </div>
-              <div class="bar-column">
-                <div class="bar-pill" style="height: 60px;"></div>
-                <span class="bar-day-label">Tue</span>
-              </div>
-              <div class="bar-column">
-                <div class="bar-pill" style="height: 52px;"></div>
-                <span class="bar-day-label">Wed</span>
-              </div>
-              <div class="bar-column">
-                <div class="bar-pill" style="height: 72px;"></div>
-                <span class="bar-day-label">Thu</span>
-              </div>
-              <div class="bar-column">
-                <div class="bar-pill" style="height: 78px;"></div>
-                <span class="bar-day-label">Fri</span>
-              </div>
-              <div class="bar-column">
-                <div class="bar-pill peak" style="height: 92px;"></div>
-                <span class="bar-day-label">Sat</span>
-              </div>
-              <div class="bar-column">
-                <div class="bar-pill" style="height: 38px;"></div>
-                <span class="bar-day-label">Sun</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- CARD 8 (Row 4 Right): Shortcuts / Accesos Rápidos -->
-        <section class="glass-card card-shortcuts">
-          <div class="card-title-sm">Shortcuts</div>
-
-          <div class="shortcuts-grid">
-            <a href="#" class="shortcut-item" data-action="open-sales">
-              <i class="fa-solid fa-pen-to-square shortcut-icon"></i>
-              <span class="shortcut-label">Notes</span>
-            </a>
-            <a href="#" class="shortcut-item" data-action="open-collections">
-              <i class="fa-solid fa-folder shortcut-icon"></i>
-              <span class="shortcut-label">Files</span>
-            </a>
-            <a href="#" class="shortcut-item" data-action="open-terminal">
-              <i class="fa-solid fa-music shortcut-icon"></i>
-              <span class="shortcut-label">Music</span>
-            </a>
-            <a href="#" class="shortcut-item" data-action="open-simulator">
-              <i class="fa-solid fa-calendar-days shortcut-icon"></i>
-              <span class="shortcut-label">Calendar</span>
-            </a>
-            <a href="#" class="shortcut-item" data-action="export-excel">
-              <i class="fa-solid fa-camera shortcut-icon"></i>
-              <span class="shortcut-label">Camera</span>
-            </a>
-            <a href="#" class="shortcut-item" data-action="open-kpis">
-              <i class="fa-brands fa-slack shortcut-icon"></i>
-              <span class="shortcut-label">Slack</span>
-            </a>
-          </div>
-        </section>
-
-        <!-- CARD 9 (Row 5 Left): Upcoming Events / Agenda de Vencimientos -->
-        <section class="glass-card card-upcoming-events">
-          <div class="card-header-flex">
-            <span class="card-title-sm">Upcoming Events</span>
-            <a href="#" class="pill-badge" data-action="open-simulator">View All</a>
-          </div>
-
-          <div class="events-list">
-            <div class="event-item">
-              <div class="event-left">
-                <div class="event-date-box">
-                  <span class="event-day-num">25</span>
-                  <span class="event-month-txt">MAY</span>
-                </div>
-                <div class="event-details">
-                  <span class="event-title">Project Meeting</span>
-                  <span class="event-time">10:00 AM - 11:00 AM</span>
-                </div>
-              </div>
-              <div class="event-status-dot dot-blue"></div>
-            </div>
-
-            <div class="event-item">
-              <div class="event-left">
-                <div class="event-date-box">
-                  <span class="event-day-num">26</span>
-                  <span class="event-month-txt">MAY</span>
-                </div>
-                <div class="event-details">
-                  <span class="event-title">Design Review</span>
-                  <span class="event-time">02:00 PM - 03:30 PM</span>
-                </div>
-              </div>
-              <div class="event-status-dot dot-orange"></div>
-            </div>
-
-            <div class="event-item">
-              <div class="event-left">
-                <div class="event-date-box">
-                  <span class="event-day-num">28</span>
-                  <span class="event-month-txt">MAY</span>
-                </div>
-                <div class="event-details">
-                  <span class="event-title">Client Call</span>
-                  <span class="event-time">11:00 AM - 12:00 PM</span>
-                </div>
-              </div>
-              <div class="event-status-dot dot-green"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- CARD 10 (Row 5 Right): System Status / Eficiencia Operativa -->
-        <section class="glass-card card-system-status">
-          <div class="card-title-sm">System Status</div>
-
-          <div class="system-status-top">
-            <div class="status-donut-box">
-              <svg class="donut-svg" viewBox="0 0 100 100">
-                <circle class="donut-circle-bg" cx="50" cy="50" r="36"></circle>
-                <circle id="status-donut-circle" class="donut-circle-val" cx="50" cy="50" r="36" stroke="#00d2ff"></circle>
-              </svg>
-              <div class="status-center-info">
-                <span class="status-pct-txt">92%</span>
-                <span class="status-sub-txt">Optimal</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="status-bars-group">
-            <div class="status-bar-row">
-              <span class="status-bar-label">Storage</span>
-              <div class="status-progress-track">
-                <div class="status-progress-fill" style="width: 78%;"></div>
-              </div>
-              <span class="status-bar-val">78%</span>
-            </div>
-
-            <div class="status-bar-row">
-              <span class="status-bar-label">Battery</span>
-              <div class="status-progress-track">
-                <div class="status-progress-fill" style="width: 82%;"></div>
-              </div>
-              <span class="status-bar-val">82%</span>
-            </div>
-
-            <div class="status-bar-row">
-              <span class="status-bar-label">Network</span>
-              <div class="status-progress-track">
-                <div class="status-progress-fill" style="width: 94%;"></div>
-              </div>
-              <span class="status-bar-val">94%</span>
-            </div>
-          </div>
-        </section>
-
+      <!-- Semáforo de Alertas y Diagnóstico del CFO -->
+      <div class="card" style="border-left: 4px solid #0284c7;">
+        <div class="card-title-row" style="margin-bottom: 6px;">
+          <span class="card-title" style="color: #38bdf8;"><i class="fa-solid fa-user-tie"></i> DIAGNÓSTICO DEL CFO</span>
+          <span style="font-size: 0.7rem; color: #94a3b8;">Hoy</span>
+        </div>
+        <p id="hero-advice-text" style="font-size: 0.8rem; line-height: 1.4; color: #e2e8f0;">
+          Flujo de caja holgado. Margen unitario por litro saludable ($1.85/L). Capacidad para adquirir volumen adicional con descuento.
+        </p>
       </div>
+
+      <!-- Mini KPI Grid -->
+      <div class="kpi-grid">
+        <div class="kpi-card" id="kpi-liquidity">
+          <div class="kpi-header">
+            <span class="kpi-name">LIQUIDEZ</span>
+            <div class="kpi-dot"></div>
+          </div>
+          <div class="kpi-value">$1.85M</div>
+          <div class="kpi-caption">Meta: >$1.0M</div>
+        </div>
+
+        <div class="kpi-card" id="kpi-margin">
+          <div class="kpi-header">
+            <span class="kpi-name">MARGEN / LITRO</span>
+            <div class="kpi-dot"></div>
+          </div>
+          <div class="kpi-value">$1.85/L</div>
+          <div class="kpi-caption">Meta: >$1.80/L</div>
+        </div>
+
+        <div class="kpi-card" id="kpi-dso">
+          <div class="kpi-header">
+            <span class="kpi-name">DÍAS COBRO (DSO)</span>
+            <div class="kpi-dot"></div>
+          </div>
+          <div class="kpi-value">23 Días</div>
+          <div class="kpi-caption">Meta: <25 Días</div>
+        </div>
+
+        <div class="kpi-card" id="kpi-gap">
+          <div class="kpi-header">
+            <span class="kpi-name">GAP DSO vs DPO</span>
+            <div class="kpi-dot"></div>
+          </div>
+          <div class="kpi-value">16 Días</div>
+          <div class="kpi-caption">Descalce con Terminal</div>
+        </div>
+      </div>
+
+      <!-- Gráfico: Volumen vs Margen $/L Histórico -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-chart-simple"></i> VOLUMEN (kL) vs MARGEN ($/L)</span>
+        </div>
+        <div style="height: 180px; width: 100%;">
+          <canvas id="chart-margin-history"></canvas>
+        </div>
+      </div>
+
+      <!-- Gráfico: Desglose de Gastos Comprometidos -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-chart-pie"></i> ESTRUCTURA DE COMPROMISOS (30D)</span>
+        </div>
+        <div style="height: 180px; width: 100%;">
+          <canvas id="chart-expenses-breakdown"></canvas>
+        </div>
+      </div>
+
     </main>
 
-  </div>
-
-  <!-- ====================================================================
-       MODAL 1: SIMULADOR DE ESTRÉS Y FLUJO A 30 DÍAS
-       ==================================================================== -->
-  <div class="modal-overlay" id="modal-simulator">
-    <div class="modal-window">
-      <div class="modal-header">
-        <div class="modal-title">
-          <i class="fa-solid fa-bolt" style="color: #38bdf8;"></i> Simulador de Estrés & Proyección 30D
+    <!-- ========================================== -->
+    <!-- VISTA 2: PROYECCIÓN A 30 DÍAS Y SIMULADOR  -->
+    <!-- ========================================== -->
+    <main id="view-projection" class="view-section">
+      
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-sliders"></i> SIMULADOR DE ESTRÉS DE CAJA</span>
+          <button class="btn-secondary" id="btn-reset-stress" style="padding: 4px 8px; font-size: 0.7rem;">Reset</button>
         </div>
-        <button class="modal-close-btn">&times;</button>
-      </div>
+        <p style="font-size: 0.72rem; color: #94a3b8; margin-bottom: 12px;">
+          Evalúa el impacto en la liquidez si los clientes se retrasan o cambia el costo del diesel.
+        </p>
 
-      <div class="stress-control-group">
-        <div class="slider-box">
+        <!-- Slider 1: Retraso en Cobranza -->
+        <div class="slider-group">
           <div class="slider-label-row">
-            <span>Retraso en Cobro a Clientes B2B</span>
-            <span class="slider-val-badge" id="val-delay">+0 Días</span>
+            <span class="slider-label"><i class="fa-solid fa-clock-rotate-left"></i> Retraso en Cobros Clientes:</span>
+            <span class="slider-val" id="val-delay">+0 Días</span>
           </div>
           <input type="range" id="slider-delay" min="0" max="15" step="1" value="0">
         </div>
 
-        <div class="slider-box">
+        <!-- Slider 2: Variación Costo Diesel -->
+        <div class="slider-group">
           <div class="slider-label-row">
-            <span>Variación en Costo Compra Diesel ($/L)</span>
-            <span class="slider-val-badge" id="val-cost">+$0.00/L</span>
+            <span class="slider-label"><i class="fa-solid fa-gas-pump"></i> Variación Costo Diesel Terminal:</span>
+            <span class="slider-val" id="val-cost">+$0.00/L</span>
           </div>
-          <input type="range" id="slider-cost" min="-1.50" max="2.00" step="0.10" value="0.00">
+          <input type="range" id="slider-cost" min="-1.00" max="1.50" step="0.10" value="0">
         </div>
 
-        <div class="slider-box">
+        <!-- Slider 3: Variación de Volumen -->
+        <div class="slider-group">
           <div class="slider-label-row">
-            <span>Variación en Volumen de Venta Diario</span>
-            <span class="slider-val-badge" id="val-volume">+0%</span>
+            <span class="slider-label"><i class="fa-solid fa-truck-droplet"></i> Variación de Litros Vendidos:</span>
+            <span class="slider-val" id="val-volume">+0%</span>
           </div>
           <input type="range" id="slider-volume" min="-30" max="30" step="5" value="0">
         </div>
       </div>
 
-      <div style="height: 220px; width: 100%; margin-bottom: 20px;">
-        <canvas id="projection-canvas"></canvas>
-      </div>
-
-      <button class="btn-primary-action" data-action="export-excel">
-        <i class="fa-solid fa-file-excel"></i> Descargar Proyección Completa en Excel (.xlsx)
-      </button>
-    </div>
-  </div>
-
-  <!-- ====================================================================
-       MODAL 2: MATRIZ DE KPIS Y DIAGNÓSTICO CFO
-       ==================================================================== -->
-  <div class="modal-overlay" id="modal-kpis">
-    <div class="modal-window">
-      <div class="modal-header">
-        <div class="modal-title">
-          <i class="fa-solid fa-table-cells-large" style="color: #38bdf8;"></i> Matriz de KPIs Ejecutivos Diesel
-        </div>
-        <button class="modal-close-btn">&times;</button>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 14px; color: #e2e8f0; font-size: 0.85rem; line-height: 1.5;">
-        <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 14px; border-left: 4px solid #10b981;">
-          <strong style="color: #34d399;">1. Cash Runway (Días de Supervivencia):</strong><br>
-          Saldo Disponible ($1,850,000) / Gasto Fijo Diario ($72,333) = <span style="color: #38bdf8; font-weight: 700;">24 Días</span>. Umbral seguro: > 15 Días.
-        </div>
-
-        <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 14px; border-left: 4px solid #38bdf8;">
-          <strong style="color: #38bdf8;">2. Margen Bruto por Litro ($/L):</strong><br>
-          Precio Venta ($24.50) - Costo Terminal ($22.10) - Flete ($0.55) = <span style="color: #34d399; font-weight: 700;">$1.85 / Litro</span>.
-        </div>
-
-        <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 14px; border-left: 4px solid #f97316;">
-          <strong style="color: #fb923c;">3. Descalce de Plazos (Working Capital Gap):</strong><br>
-          DSO Cartera (23 Días) - DPO Terminal (7 Días) = <span style="color: #fb923c; font-weight: 700;">16 Días de Brecha de Financiación</span>.
-        </div>
-
-        <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 14px; border-left: 4px solid #a855f7;">
-          <strong style="color: #c084fc;">4. Control de Mermas y Despacho:</strong><br>
-          Pérdida promedio registrada: <span style="color: #e2e8f0; font-weight: 700;">0.21%</span> (Límite operativo permisible: 0.30%).
+      <!-- Alerta Dinámica de Estrés -->
+      <div id="proj-stress-alert" class="alert-banner badge-green">
+        <div class="alert-icon">✅</div>
+        <div>
+          <div class="alert-text-title">FLUJO DE CAJA HOLGADO</div>
+          <div class="alert-text-desc">Todos los compromisos de compra de diesel, nómina e impuestos están cubiertos con margen de seguridad.</div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ====================================================================
-       MODAL 3: REGISTRO RÁPIDO DE OPERACIONES
-       ==================================================================== -->
-  <div class="modal-overlay" id="modal-transaction">
-    <div class="modal-window">
-      <div class="modal-header">
-        <div class="modal-title">
-          <i class="fa-solid fa-pen-to-square" style="color: #38bdf8;"></i> Registrar Operación Diesel
+      <!-- Métricas Resumen de la Proyección a 30 Días -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-name">SALDO MÍNIMO (VALLE)</div>
+          <div class="kpi-value" id="val-proj-min-balance" style="color: #38bdf8;">$980,000</div>
+          <div class="kpi-caption" id="val-proj-min-day">Día 15 del Mes</div>
         </div>
-        <button class="modal-close-btn">&times;</button>
+
+        <div class="kpi-card">
+          <div class="kpi-name">COBERTURA 30D</div>
+          <div class="kpi-value" id="val-proj-coverage" style="color: #34d399;">1.35x</div>
+          <div class="kpi-caption">Entradas / Salidas</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-name">TOTAL ENTRADAS 30D</div>
+          <div class="kpi-value" id="val-proj-total-in">$19.20M</div>
+          <div class="kpi-caption">Cobranza Prevista</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-name">TOTAL SALIDAS 30D</div>
+          <div class="kpi-value" id="val-proj-total-out">$17.31M</div>
+          <div class="kpi-caption">Diesel + Fletes + Fijos</div>
+        </div>
       </div>
 
-      <form id="form-transaction">
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Tipo de Movimiento</label>
-            <select class="form-input" id="txn-type">
-              <option value="sale">Venta de Diesel (Pipa)</option>
-              <option value="collection">Cobro Recibido de Cliente</option>
-              <option value="supplier">Pago a Terminal / Proveedor</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Litros Despachados</label>
-            <input type="number" class="form-input" id="txn-liters" value="35000" step="500">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Precio Venta ($/L)</label>
-            <input type="number" class="form-input" id="txn-price" value="24.50" step="0.05">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Costo Adquisición ($/L)</label>
-            <input type="number" class="form-input" id="txn-cost" value="22.10" step="0.05">
-          </div>
-
-          <div class="form-group" style="grid-column: span 2;">
-            <label class="form-label">Monto Total en Dinero ($ MXN)</label>
-            <input type="number" class="form-input" id="txn-amount" value="857500" step="100">
-          </div>
+      <!-- Gráfico de Curva de Saldo a 30 Días -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-chart-line"></i> TRAYECTORIA DE SALDO DIARIO (30 DÍAS)</span>
         </div>
+        <div style="height: 220px; width: 100%;">
+          <canvas id="chart-projection-30d"></canvas>
+        </div>
+      </div>
 
-        <button type="submit" class="btn-primary-action">
-          <i class="fa-solid fa-check"></i> Guardar Operación y Recalcular
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VISTA 3: MATRIZ DE INDICADORES (KPIS)      -->
+    <!-- ========================================== -->
+    <main id="view-kpis" class="view-section">
+      
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-list-check"></i> MATRIZ DE KPIS DEL CFO</span>
+        </div>
+        <p style="font-size: 0.75rem; color: #94a3b8;">
+          Guía conceptual y matemática de los 6 indicadores vitales para la distribución de diesel.
+        </p>
+      </div>
+
+      <!-- KPI 1 -->
+      <div class="card">
+        <div class="card-title-row">
+          <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">1. Cash Runway (Días de Supervivencia)</span>
+          <span class="temp-badge badge-green">Meta: > 21 Días</span>
+        </div>
+        <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
+          <strong>¿Qué mide?</strong> Cuántos días puede operar la empresa sin recibir un solo peso de cobranza adicional.
+        </p>
+        <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; font-family: monospace; font-size: 0.72rem; color: #38bdf8;">
+          Runway = Saldo en Bancos / Gasto Promedio Diario
+        </div>
+      </div>
+
+      <!-- KPI 2 -->
+      <div class="card">
+        <div class="card-title-row">
+          <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">2. Margen Bruto por Litro ($/L)</span>
+          <span class="temp-badge badge-green">Meta: > $1.80 / L</span>
+        </div>
+        <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
+          <strong>¿Qué mide?</strong> Ganancia neta unitaria tras pagar el diesel en refinería y el flete de la pipa.
+        </p>
+        <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; font-family: monospace; font-size: 0.72rem; color: #38bdf8;">
+          Margen Unitario = (Ingreso - Costo Diesel - Flete) / Litros Vendidos
+        </div>
+      </div>
+
+      <!-- KPI 3 -->
+      <div class="card">
+        <div class="card-title-row">
+          <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">3. Cobertura de Pagos a 30 Días</span>
+          <span class="temp-badge badge-green">Meta: > 1.30x</span>
+        </div>
+        <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
+          <strong>¿Qué mide?</strong> Proporción entre la caja esperada y los compromisos firmes (pedidos de diesel, nóminas, impuestos).
+        </p>
+        <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; font-family: monospace; font-size: 0.72rem; color: #38bdf8;">
+          Cobertura = (Saldo Bancos + Cobranza 30D) / Pagos Comprometidos 30D
+        </div>
+      </div>
+
+      <!-- KPI 4 -->
+      <div class="card">
+        <div class="card-title-row">
+          <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">4. Descalce Financiero (Working Capital Gap)</span>
+          <span class="temp-badge badge-yellow">Meta: ≤ 7 Días</span>
+        </div>
+        <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
+          <strong>¿Qué mide?</strong> Días de diferencia entre el crédito concedido a clientes (DSO) y el plazo otorgado por la terminal (DPO).
+        </p>
+        <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; font-family: monospace; font-size: 0.72rem; color: #38bdf8;">
+          Descalce = Días Cobro Cartera (DSO) - Días Pago Terminal (DPO)
+        </div>
+      </div>
+
+      <!-- KPI 5 -->
+      <div class="card">
+        <div class="card-title-row">
+          <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">5. Mermas y Faltantes en Tránsito (%)</span>
+          <span class="temp-badge badge-green">Meta: < 0.30%</span>
+        </div>
+        <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
+          <strong>¿Qué mide?</strong> Volumen evaporado o faltante entre la carga en refinería y la descarga en tanque del cliente.
+        </p>
+        <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; font-family: monospace; font-size: 0.72rem; color: #38bdf8;">
+          % Merma = (Litros Cargados - Litros Descargados) / Litros Cargados * 100
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VISTA 4: CAPTURA Y REGISTRO OPERATIVO      -->
+    <!-- ========================================== -->
+    <main id="view-capture" class="view-section">
+      
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-pen-to-square"></i> REGISTRO DIARIO DE OPERACIONES</span>
+        </div>
+        
+        <form id="form-daily-entry">
+          <div class="form-group">
+            <label class="form-label">Litros de Diesel Vendidos Hoy:</label>
+            <input type="number" id="input-liters" class="form-input" placeholder="Ej. 35000" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">Precio Venta ($/L):</label>
+              <input type="number" step="0.01" id="input-sell-price" class="form-input" placeholder="24.50" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Costo Terminal ($/L):</label>
+              <input type="number" step="0.01" id="input-buy-cost" class="form-input" placeholder="22.10" required>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">Flete Pipa ($/L):</label>
+              <input type="number" step="0.01" id="input-freight" class="form-input" placeholder="0.55" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Merma Estimada (%):</label>
+              <input type="number" step="0.01" id="input-shrinkage" class="form-input" placeholder="0.20">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">Cobros Recibidos Hoy ($):</label>
+              <input type="number" id="input-collected" class="form-input" placeholder="Ej. 650000" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Pagos Realizados Hoy ($):</label>
+              <input type="number" id="input-payments" class="form-input" placeholder="Ej. 780000" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" style="margin-top: 8px;">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Guardar y Recalcular Tablero
+          </button>
+        </form>
+      </div>
+
+      <!-- Tabla de Operaciones Recientes -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> ÚLTIMAS OPERACIONES</span>
+        </div>
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Litros</th>
+                <th>P. Venta</th>
+                <th>Margen</th>
+                <th>Cobrado</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-operations"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabla de Clientes Clave y Vencimientos -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-users"></i> CARTERA CLIENTES B2B</span>
+        </div>
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Plazo</th>
+                <th>Saldo</th>
+                <th>Vence</th>
+                <th>Riesgo</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-clients"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VISTA 5: EXPORTACIÓN EXCEL & CONFIGURACIÓN -->
+    <!-- ========================================== -->
+    <main id="view-export" class="view-section">
+      
+      <div class="card" style="text-align: center; padding: 24px 18px;">
+        <div style="font-size: 3rem; margin-bottom: 10px;">📊</div>
+        <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;">Exportador Ejecutivo</h2>
+        <p style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 20px;">
+          Descarga la plantilla financiera completa en formato nativo de Excel (.xlsx) estructurada con 4 pestañas y fórmulas preconfiguradas.
+        </p>
+
+        <button class="btn-primary btn-success" id="btn-export-excel-2" style="margin-bottom: 12px;">
+          <i class="fa-solid fa-file-excel"></i> Descargar Libro Excel (.xlsx)
         </button>
-      </form>
-    </div>
+
+        <div style="margin-top: 14px; text-align: left; background: rgba(0,0,0,0.25); padding: 14px; border-radius: 10px;">
+          <div style="font-weight: 700; font-size: 0.8rem; color: #38bdf8; margin-bottom: 6px;">
+            <i class="fa-solid fa-circle-info"></i> Contenido del Libro Excel:
+          </div>
+          <ul style="font-size: 0.72rem; color: #cbd5e1; list-style: disc; margin-left: 18px; line-height: 1.5;">
+            <li><strong>Resumen_Ejecutivo_CEO:</strong> Semáforos, temperatura y notas del CFO.</li>
+            <li><strong>Flujo_Caja_30D:</strong> Matriz día por día con entradas, compras de diesel y saldo acumulado.</li>
+            <li><strong>Registro_Diario_Diesel:</strong> Historial operativo de litros, mermas y márgenes $/L.</li>
+            <li><strong>Cartera_Clientes_B2B:</strong> Control de clientes, días de crédito y saldos por vencer.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-mobile-screen"></i> INSTALACIÓN EN ANDROID</span>
+        </div>
+        <p style="font-size: 0.75rem; color: #cbd5e1; line-height: 1.4;">
+          Para instalar esta aplicación como app nativa en tu teléfono Android:
+        </p>
+        <ol style="font-size: 0.72rem; color: #94a3b8; margin-left: 18px; margin-top: 8px; line-height: 1.6;">
+          <li>Abre el enlace en <strong>Google Chrome</strong> en tu móvil Android.</li>
+          <li>Toca el menú de tres puntos (⋮) en la esquina superior derecha.</li>
+          <li>Selecciona <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title"><i class="fa-solid fa-gear"></i> MANTENIMIENTO DE DATOS</span>
+        </div>
+        <button class="btn-secondary" id="btn-reset-all-data" style="width: 100%; justify-content: center; color: #f87171; border-color: rgba(239, 68, 68, 0.3);">
+          <i class="fa-solid fa-trash-arrow-up"></i> Restablecer Datos de Ejemplo de la Empresa
+        </button>
+      </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- BARRA DE NAVEGACIÓN INFERIOR (MOBILE NAV) -->
+    <!-- ========================================== -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="view-dashboard">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>Inicio</span>
+      </button>
+
+      <button class="nav-item" data-view="view-projection">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>30 Días</span>
+      </button>
+
+      <button class="nav-item" data-view="view-kpis">
+        <i class="fa-solid fa-list-check"></i>
+        <span>KPIs</span>
+      </button>
+
+      <button class="nav-item" data-view="view-capture">
+        <i class="fa-solid fa-pen-to-square"></i>
+        <span>Captura</span>
+      </button>
+
+      <button class="nav-item" data-view="view-export">
+        <i class="fa-solid fa-file-excel"></i>
+        <span>Excel</span>
+      </button>
+    </nav>
+
   </div>
 
   <!-- Scripts -->

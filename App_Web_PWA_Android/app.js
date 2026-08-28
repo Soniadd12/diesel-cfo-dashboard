@@ -1,448 +1,489 @@
 /**
- * DIESEL CFO - INTERACTIVE CONTROLLER & UI ENGINE
- * Control dinámico de widgets, reloj en vivo, SVG renderers, simulación y modales
+ * Motor Financiero y Controlador de la App Móvil Android
+ * Diesel CFO - Tablero de Control Financiero
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  initClockAndDate();
-  initSVGWaves();
-  initDonutCharts();
-  initWeeklyBars();
-  initTasksInteractivity();
-  initShortcutsAndModals();
-  initThemeToggle();
-  initStressSimulator();
-  renderDynamicMetrics();
-});
+let projectionChart = null;
+let expensesChart = null;
+let marginHistoryChart = null;
 
-/* ==========================================================================
-   1. LIVE CLOCK & DATE ENGINE
-   ========================================================================== */
-function initClockAndDate() {
-  const clockElement = document.getElementById('live-clock');
-  const dateHeading = document.getElementById('live-date-heading');
-  const daySubheading = document.getElementById('live-day-sub');
-
-  function updateTime() {
-    const now = new Date();
-    
-    // Formato 12 horas: HH:MM:SS AM/PM o HH:MM AM/PM
-    let hours = now.getHours();
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours ? hours : 12; // 0 = 12
-    const strHours = String(hours).padStart(2, '0');
-
-    if (clockElement) {
-      clockElement.textContent = `${strHours}:${minutes} ${ampm}`;
-    }
-
-    if (dateHeading && daySubheading) {
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      
-      dateHeading.textContent = `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
-      daySubheading.textContent = days[now.getDay()];
-    }
-  }
-
-  updateTime();
-  setInterval(updateTime, 1000);
-}
-
-/* ==========================================================================
-   2. SVG WAVE GENERATOR & ANIMATIONS
-   ========================================================================== */
-function initSVGWaves() {
-  // Hero Sparkline Wave
-  const heroWaveSvg = document.getElementById('hero-wave-svg');
-  if (heroWaveSvg) {
-    const points = [
-      { x: 10, y: 48 },
-      { x: 50, y: 45 },
-      { x: 90, y: 52 },
-      { x: 130, y: 40 },
-      { x: 170, y: 22 },
-      { x: 210, y: 28 },
-      { x: 250, y: 15 },
-      { x: 290, y: 22 },
-      { x: 330, y: 35 }
-    ];
-
-    let pathD = `M ${points[0].x} ${points[0].y}`;
-    for (let i = 0; i < points.length - 1; i++) {
-      const xc = (points[i].x + points[i + 1].x) / 2;
-      const yc = (points[i].y + points[i + 1].y) / 2;
-      pathD += ` Q ${points[i].x} ${points[i].y}, ${xc} ${yc}`;
-    }
-    pathD += ` T ${points[points.length - 1].x} ${points[points.length - 1].y}`;
-
-    heroWaveSvg.innerHTML = `
-      <defs>
-        <linearGradient id="heroWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#1d4ed8" />
-          <stop offset="50%" stop-color="#00d2ff" />
-          <stop offset="100%" stop-color="#3b82f6" />
-        </linearGradient>
-        <linearGradient id="heroAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#00d2ff" stop-opacity="0.25" />
-          <stop offset="100%" stop-color="#00d2ff" stop-opacity="0.0" />
-        </linearGradient>
-      </defs>
-      <!-- Area Fill -->
-      <path d="${pathD} L 330 65 L 10 65 Z" fill="url(#heroAreaGrad)" />
-      <!-- Glowing Line -->
-      <path d="${pathD}" fill="none" stroke="url(#heroWaveGrad)" stroke-width="2.5" stroke-linecap="round" style="filter: drop-shadow(0 0 8px rgba(0, 210, 255, 0.8));" />
-      <!-- Glowing Nodes -->
-      ${points.map(p => `
-        <circle cx="${p.x}" cy="${p.y}" r="3" fill="#ffffff" stroke="#00d2ff" stroke-width="1.5" style="filter: drop-shadow(0 0 6px rgba(0, 210, 255, 0.9));" />
-      `).join('')}
-    `;
-  }
-
-  // Current Mood Sine Wave
-  const moodWaveSvg = document.getElementById('mood-wave-svg');
-  if (moodWaveSvg) {
-    moodWaveSvg.innerHTML = `
-      <defs>
-        <linearGradient id="moodWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#38bdf8" />
-          <stop offset="60%" stop-color="#60a5fa" />
-          <stop offset="100%" stop-color="#f43f5e" />
-        </linearGradient>
-      </defs>
-      <path class="mood-wave-path" d="M 10 32 C 60 12, 100 52, 160 30 C 220 10, 270 48, 330 25" />
-    `;
-  }
-}
-
-/* ==========================================================================
-   3. DONUT RINGS & PROGRESS ENGINES
-   ========================================================================== */
-function initDonutCharts() {
-  updateProductivityDonut();
-  updateStatusDonut();
-  updateFocusRing();
-}
-
-function updateProductivityDonut() {
-  const kpis = window.dataManager ? window.dataManager.calculateKPIs() : { productivityPercent: 78, completedTasksCount: 14, totalTasksCount: 18 };
-  
-  const pctEl = document.getElementById('prod-percent-val');
-  const completedEl = document.getElementById('prod-completed-tasks');
-  const totalEl = document.getElementById('prod-total-tasks');
-  const circleVal = document.getElementById('prod-donut-circle');
-
-  if (pctEl) pctEl.innerHTML = `${kpis.productivityPercent}<span>%</span>`;
-  if (completedEl) completedEl.textContent = kpis.completedTasksCount;
-  if (totalEl) totalEl.textContent = kpis.totalTasksCount;
-
-  if (circleVal) {
-    const radius = 38;
-    const circumference = 2 * Math.PI * radius; // ~238.76
-    circleVal.style.strokeDasharray = circumference;
-    const offset = circumference - (kpis.productivityPercent / 100) * circumference;
-    circleVal.style.strokeDashoffset = offset;
-  }
-}
-
-function updateStatusDonut() {
-  const circleVal = document.getElementById('status-donut-circle');
-  if (circleVal) {
-    const radius = 36;
-    const circumference = 2 * Math.PI * radius;
-    circleVal.style.strokeDasharray = circumference;
-    const offset = circumference - (0.92 * circumference);
-    circleVal.style.strokeDashoffset = offset;
-  }
-}
-
-function updateFocusRing() {
-  const circleVal = document.getElementById('focus-ring-circle');
-  if (circleVal) {
-    const radius = 54;
-    const circumference = 2 * Math.PI * radius;
-    circleVal.style.strokeDasharray = circumference;
-    // 80% filled ring like mockup
-    const offset = circumference - (0.78 * circumference);
-    circleVal.style.strokeDashoffset = offset;
-  }
-}
-
-/* ==========================================================================
-   4. WEEKLY ACTIVITY BARS INTERACTIVITY
-   ========================================================================== */
-function initWeeklyBars() {
-  const barColumns = document.querySelectorAll('.bar-column');
-  const peakBadge = document.getElementById('peak-vol-badge');
-
-  const volumes = [
-    { day: 'Mon', vol: '112k L', hours: '6.2h' },
-    { day: 'Tue', vol: '124k L', hours: '6.8h' },
-    { day: 'Wed', vol: '118k L', hours: '6.4h' },
-    { day: 'Thu', vol: '135k L', hours: '7.1h' },
-    { day: 'Fri', vol: '138k L', hours: '7.4h' },
-    { day: 'Sat', vol: '142k L', hours: '7.8h' },
-    { day: 'Sun', vol: '98k L', hours: '5.1h' }
-  ];
-
-  barColumns.forEach((col, index) => {
-    col.addEventListener('mouseenter', () => {
-      if (peakBadge && volumes[index]) {
-        peakBadge.textContent = `${volumes[index].hours}`;
-        peakBadge.style.left = `${(index * 14.2) + 7}%`;
-      }
-    });
-  });
-}
-
-/* ==========================================================================
-   5. TASKS / OPERATIONAL CHECKLIST
-   ========================================================================== */
-function initTasksInteractivity() {
-  renderTasks();
-
-  const addTaskBtn = document.getElementById('btn-add-task');
-  if (addTaskBtn) {
-    addTaskBtn.addEventListener('click', () => {
-      const taskName = prompt('Ingrese el nuevo compromiso / cobranza clave:');
-      if (taskName && taskName.trim()) {
-        window.dataManager.addTask(taskName.trim());
-        renderTasks();
-        updateProductivityDonut();
-      }
-    });
-  }
-}
-
-function renderTasks() {
-  const taskListEl = document.getElementById('task-list-container');
-  if (!taskListEl || !window.dataManager) return;
-
-  const tasks = window.dataManager.data.tasks;
-  taskListEl.innerHTML = '';
-
-  tasks.forEach(task => {
-    const item = document.createElement('div');
-    item.className = `task-item ${task.completed ? 'completed' : ''}`;
-    
-    let statusClass = 'status-pending';
-    let statusText = 'Pending';
-
-    if (task.completed) {
-      statusClass = 'status-completed';
-      statusText = 'Completed';
-    } else if (task.status === 'progress') {
-      statusClass = 'status-progress';
-      statusText = 'In Progress';
-    }
-
-    item.innerHTML = `
-      <div class="task-left">
-        <div class="task-check-circle">
-          <i class="fa-solid fa-check"></i>
-        </div>
-        <span class="task-title">${task.title}</span>
-      </div>
-      <span class="task-status-pill ${statusClass}">${statusText}</span>
-    `;
-
-    item.addEventListener('click', () => {
-      window.dataManager.toggleTask(task.id);
-      renderTasks();
-      updateProductivityDonut();
-    });
-
-    taskListEl.appendChild(item);
-  });
-}
-
-/* ==========================================================================
-   6. SHORTCUTS & MODAL CONTROLLERS
-   ========================================================================== */
-function initShortcutsAndModals() {
-  // Modal Elements
-  const modalSimulator = document.getElementById('modal-simulator');
-  const modalKpis = document.getElementById('modal-kpis');
-  const modalTransaction = document.getElementById('modal-transaction');
-  const modalCloseBtns = document.querySelectorAll('.modal-close-btn');
-  const modalOverlays = document.querySelectorAll('.modal-overlay');
-
-  function closeModal() {
-    modalOverlays.forEach(m => m.classList.remove('active'));
-  }
-
-  modalCloseBtns.forEach(btn => btn.addEventListener('click', closeModal));
-  modalOverlays.forEach(overlay => {
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) closeModal();
-    });
-  });
-
-  // Shortcut triggers
-  document.querySelectorAll('[data-action]').forEach(el => {
-    el.addEventListener('click', (e) => {
-      e.preventDefault();
-      const action = el.getAttribute('data-action');
-      handleAction(action);
-    });
-  });
-
-  function handleAction(action) {
-    switch (action) {
-      case 'open-simulator':
-        if (modalSimulator) modalSimulator.classList.add('active');
-        renderProjectionChart();
-        break;
-      case 'open-kpis':
-        if (modalKpis) modalKpis.classList.add('active');
-        break;
-      case 'open-sales':
-      case 'open-collections':
-      case 'open-terminal':
-        if (modalTransaction) {
-          const typeSelect = document.getElementById('txn-type');
-          if (typeSelect) {
-            if (action === 'open-sales') typeSelect.value = 'sale';
-            if (action === 'open-collections') typeSelect.value = 'collection';
-            if (action === 'open-terminal') typeSelect.value = 'supplier';
-          }
-          modalTransaction.classList.add('active');
-        }
-        break;
-      case 'export-excel':
-        if (window.dataManager) {
-          window.dataManager.exportToExcel(stressState);
-        }
-        break;
-    }
-  }
-
-  // Botón iniciar / Focus timer trigger
-  const btnStart = document.getElementById('btn-focus-start');
-  if (btnStart) {
-    btnStart.addEventListener('click', () => {
-      handleAction('open-simulator');
-    });
-  }
-}
-
-/* ==========================================================================
-   7. STRESS SIMULATOR & PROJECTION CHART
-   ========================================================================== */
+// Parámetros activos del simulador de estrés
 let stressState = {
   delayDays: 0,
   costDelta: 0.0,
   volumeDeltaPercent: 0
 };
-let projectionChartInstance = null;
 
-function initStressSimulator() {
-  const sliderDelay = document.getElementById('slider-delay');
-  const sliderCost = document.getElementById('slider-cost');
-  const sliderVolume = document.getElementById('slider-volume');
+document.addEventListener('DOMContentLoaded', () => {
+  initNavigation();
+  initStressSliders();
+  initDataEntryForm();
+  renderAllViews();
+  registerPWA();
+});
 
-  const valDelay = document.getElementById('val-delay');
-  const valCost = document.getElementById('val-cost');
-  const valVolume = document.getElementById('val-volume');
+/**
+ * Navegación móvil entre pestañas
+ */
+function initNavigation() {
+  const navButtons = document.querySelectorAll('.nav-item');
+  navButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const targetViewId = btn.getAttribute('data-view');
+      switchView(targetViewId);
+    });
+  });
+}
 
-  if (sliderDelay) {
-    sliderDelay.addEventListener('input', (e) => {
+function switchView(viewId) {
+  // Desactivar todas las vistas
+  document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+
+  // Activar vista seleccionada
+  const targetView = document.getElementById(viewId);
+  const targetBtn = document.querySelector(`.nav-item[data-view="${viewId}"]`);
+
+  if (targetView) targetView.classList.add('active');
+  if (targetBtn) targetBtn.classList.add('active');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Redibujar gráficos si la vista los requiere
+  if (viewId === 'view-projection') {
+    setTimeout(renderProjectionChart, 100);
+  } else if (viewId === 'view-dashboard') {
+    setTimeout(renderDashboardCharts, 100);
+  }
+}
+
+/**
+ * Registro de Service Worker para PWA en Android
+ */
+function registerPWA() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.log('SW registration note:', err);
+    });
+  }
+}
+
+/**
+ * Inicialización de controles deslizantes de estrés
+ */
+function initStressSliders() {
+  const delaySlider = document.getElementById('slider-delay');
+  const costSlider = document.getElementById('slider-cost');
+  const volSlider = document.getElementById('slider-volume');
+
+  const delayVal = document.getElementById('val-delay');
+  const costVal = document.getElementById('val-cost');
+  const volVal = document.getElementById('val-volume');
+
+  if (delaySlider) {
+    delaySlider.addEventListener('input', (e) => {
       stressState.delayDays = parseInt(e.target.value, 10);
-      if (valDelay) valDelay.textContent = `+${stressState.delayDays} Días`;
-      updateSimulatorValues();
+      if (delayVal) delayVal.textContent = `+${stressState.delayDays} Días`;
+      updateProjection();
     });
   }
 
-  if (sliderCost) {
-    sliderCost.addEventListener('input', (e) => {
+  if (costSlider) {
+    costSlider.addEventListener('input', (e) => {
       stressState.costDelta = parseFloat(e.target.value);
       const sign = stressState.costDelta >= 0 ? '+' : '';
-      if (valCost) valCost.textContent = `${sign}$${stressState.costDelta.toFixed(2)}/L`;
-      updateSimulatorValues();
+      if (costVal) costVal.textContent = `${sign}$${stressState.costDelta.toFixed(2)}/L`;
+      updateProjection();
     });
   }
 
-  if (sliderVolume) {
-    sliderVolume.addEventListener('input', (e) => {
+  if (volSlider) {
+    volSlider.addEventListener('input', (e) => {
       stressState.volumeDeltaPercent = parseInt(e.target.value, 10);
       const sign = stressState.volumeDeltaPercent >= 0 ? '+' : '';
-      if (valVolume) valVolume.textContent = `${sign}${stressState.volumeDeltaPercent}%`;
-      updateSimulatorValues();
+      if (volVal) volVal.textContent = `${sign}${stressState.volumeDeltaPercent}%`;
+      updateProjection();
     });
   }
 
-  // Formulario de Transacciones
-  const formTxn = document.getElementById('form-transaction');
-  if (formTxn) {
-    formTxn.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const liters = parseFloat(document.getElementById('txn-liters').value) || 0;
-      const price = parseFloat(document.getElementById('txn-price').value) || 24.50;
-      const cost = parseFloat(document.getElementById('txn-cost').value) || 22.10;
-      const amount = parseFloat(document.getElementById('txn-amount').value) || 0;
+  const resetBtn = document.getElementById('btn-reset-stress');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      stressState = { delayDays: 0, costDelta: 0.0, volumeDeltaPercent: 0 };
+      if (delaySlider) delaySlider.value = 0;
+      if (costSlider) costSlider.value = 0;
+      if (volSlider) volSlider.value = 0;
+      if (delayVal) delayVal.textContent = '+0 Días';
+      if (costVal) costVal.textContent = '+$0.00/L';
+      if (volVal) volVal.textContent = '+0%';
+      updateProjection();
+    });
+  }
+}
 
-      window.dataManager.addOperation({
+/**
+ * Manejo del formulario de captura diaria
+ */
+function initDataEntryForm() {
+  const form = document.getElementById('form-daily-entry');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const liters = parseFloat(document.getElementById('input-liters').value);
+      const sellPrice = parseFloat(document.getElementById('input-sell-price').value);
+      const buyCost = parseFloat(document.getElementById('input-buy-cost').value);
+      const freight = parseFloat(document.getElementById('input-freight').value);
+      const collected = parseFloat(document.getElementById('input-collected').value);
+      const payments = parseFloat(document.getElementById('input-payments').value);
+      const shrinkage = parseFloat(document.getElementById('input-shrinkage').value || 0.2);
+
+      const newOp = {
         date: new Date().toISOString().slice(0, 10),
         litersSold: liters,
-        sellPrice: price,
-        buyCost: cost,
-        freight: 0.55,
-        cashCollected: amount,
-        supplierPayments: amount * 0.9,
-        shrinkagePercent: 0.20
-      });
+        sellPrice: sellPrice,
+        buyCost: buyCost,
+        freight: freight,
+        cashCollected: collected,
+        supplierPayments: payments,
+        shrinkagePercent: shrinkage
+      };
 
-      alert('Operación registrada exitosamente.');
-      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
-      renderDynamicMetrics();
+      // Actualizar saldo de banco aproximado
+      window.dataManager.data.initialBankBalance += (collected - payments);
+      window.dataManager.addOperation(newOp);
+
+      alert('✅ Registro diario guardado exitosamente. Métricas actualizadas.');
+      form.reset();
+      renderAllViews();
+      switchView('view-dashboard');
+    });
+  }
+
+  const btnExportExcel = document.getElementById('btn-export-excel');
+  if (btnExportExcel) {
+    btnExportExcel.addEventListener('click', () => {
+      window.dataManager.exportToExcel(stressState);
+    });
+  }
+
+  const btnExportExcel2 = document.getElementById('btn-export-excel-2');
+  if (btnExportExcel2) {
+    btnExportExcel2.addEventListener('click', () => {
+      window.dataManager.exportToExcel(stressState);
+    });
+  }
+
+  const btnResetData = document.getElementById('btn-reset-all-data');
+  if (btnResetData) {
+    btnResetData.addEventListener('click', () => {
+      if (confirm('¿Deseas restablecer los datos a los valores de ejemplo originales de la empresa?')) {
+        window.dataManager.resetToDefault();
+        renderAllViews();
+        alert('Datos restaurados.');
+      }
     });
   }
 }
 
-function updateSimulatorValues() {
-  renderProjectionChart();
-  renderDynamicMetrics();
+/**
+ * Renderizado de todas las vistas
+ */
+function renderAllViews() {
+  renderDashboard();
+  renderKPIsMatrix();
+  renderRecentOperationsTable();
+  renderClientsTable();
+  updateProjection();
 }
 
-function renderProjectionChart() {
-  const ctx = document.getElementById('projection-canvas');
-  if (!ctx || typeof Chart === 'undefined') return;
+/**
+ * 1. Vista Dashboard: "Temperatura de la Empresa"
+ */
+function renderDashboard() {
+  const d = window.dataManager.data;
+  
+  // Cálculo de Margen Unitario actual
+  const currentMargin = (d.dieselTargetPrice - d.dieselCostBase - d.freightCostPerLiter);
+  
+  // Cálculo de Runway (Días de supervivencia)
+  // Gasto promedio diario operativo + pagos
+  const avgDailyBurn = 76000; // Gastos fijos + flete diario promedio sin compras de producto
+  const runwayDays = Math.round(d.initialBankBalance / avgDailyBurn);
 
-  const projection = window.dataManager.generate30DayProjection(stressState);
-  const labels = projection.map(p => `D${p.day}`);
-  const balances = projection.map(p => Math.round(p.finalBalance / 1000)); // En miles ($k)
-  const safetyLine = Array(30).fill(800); // $800k umbral
+  // Semáforo General
+  let statusBadge = document.getElementById('hero-status-badge');
+  let statusText = document.getElementById('hero-status-text');
+  let heroAdvice = document.getElementById('hero-advice-text');
 
-  if (projectionChartInstance) {
-    projectionChartInstance.destroy();
+  if (d.initialBankBalance > 1200000 && currentMargin >= 1.80 && runwayDays >= 21) {
+    if (statusBadge) {
+      statusBadge.className = 'temp-badge badge-green';
+      statusBadge.innerHTML = '🟢 TEMPERATURA: ÓPTIMA';
+    }
+    if (heroAdvice) heroAdvice.textContent = 'Flujo de caja holgado. Margen unitario por litro saludable ($1.85/L). Capacidad para adquirir volumen adicional con descuento.';
+  } else if (d.initialBankBalance > 700000 && currentMargin >= 1.30) {
+    if (statusBadge) {
+      statusBadge.className = 'temp-badge badge-yellow';
+      statusBadge.innerHTML = '🟡 TEMPERATURA: PRECAUCIÓN';
+    }
+    if (heroAdvice) heroAdvice.textContent = 'Atención con la cobranza de clientes con crédito a 30 días. No demorar compras en terminal para evitar sobrecostos.';
+  } else {
+    if (statusBadge) {
+      statusBadge.className = 'temp-badge badge-red';
+      statusBadge.innerHTML = '🔴 TEMPERATURA: CRÍTICA';
+    }
+    if (heroAdvice) heroAdvice.textContent = 'Riesgo de iliquidez a corto plazo. Limitar créditos no esenciales y acelerar cobranza inmediata.';
   }
 
-  projectionChartInstance = new Chart(ctx, {
+  // Métricas principales
+  setText('val-bank-balance', `$${d.initialBankBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
+  setText('val-unit-margin', `$${currentMargin.toFixed(2)} / L`);
+  setText('val-runway-days', `${runwayDays} Días`);
+  setText('val-daily-volume', `${d.dailyVolumeTarget.toLocaleString()} L / día`);
+
+  // Semáforos mini KPI
+  setKPI('kpi-liquidity', `$${(d.initialBankBalance / 1000000).toFixed(2)}M`, 'Caja Bancos', d.initialBankBalance >= 1000000 ? 'green' : 'yellow');
+  setKPI('kpi-margin', `$${currentMargin.toFixed(2)}/L`, 'Margen Bruto', currentMargin >= 1.80 ? 'green' : 'yellow');
+  setKPI('kpi-dso', '23 Días', 'Plazo Cobro (DSO)', 'green');
+  setKPI('kpi-gap', '16 Días', 'Descalce (DSO-DPO)', 'yellow');
+
+  renderDashboardCharts();
+}
+
+function setKPI(id, val, caption, status) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const valEl = el.querySelector('.kpi-value');
+  const dotEl = el.querySelector('.kpi-dot');
+  if (valEl) valEl.textContent = val;
+  if (dotEl) {
+    dotEl.style.backgroundColor = status === 'green' ? '#10b981' : (status === 'yellow' ? '#f59e0b' : '#ef4444');
+    dotEl.style.boxShadow = `0 0 8px ${dotEl.style.backgroundColor}`;
+  }
+}
+
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+/**
+ * 2. Gráficos interactivos del Dashboard
+ */
+function renderDashboardCharts() {
+  const ctxExpenses = document.getElementById('chart-expenses-breakdown');
+  if (ctxExpenses) {
+    if (expensesChart) expensesChart.destroy();
+    expensesChart = new Chart(ctxExpenses, {
+      type: 'doughnut',
+      data: {
+        labels: ['Compra Diesel (Terminal)', 'Fletes y Casetas', 'Nómina', 'Impuestos', 'Mantenimiento Pipas', 'Rentas/Otros'],
+        datasets: [{
+          data: [82, 4.5, 4, 3.5, 1.5, 4.5],
+          backgroundColor: ['#0284c7', '#06b6d4', '#38bdf8', '#f59e0b', '#ec4899', '#64748b'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: '#94a3b8', boxWidth: 12, font: { size: 10 } }
+          }
+        },
+        cutout: '68%'
+      }
+    });
+  }
+
+  const ctxMarginHistory = document.getElementById('chart-margin-history');
+  if (ctxMarginHistory) {
+    if (marginHistoryChart) marginHistoryChart.destroy();
+    const ops = window.dataManager.data.recentOperations;
+    const labels = ops.map(o => o.date.slice(5));
+    const margins = ops.map(o => (o.sellPrice - o.buyCost - o.freight).toFixed(2));
+    const volumes = ops.map(o => o.litersSold / 1000);
+
+    marginHistoryChart = new Chart(ctxMarginHistory, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            type: 'line',
+            label: 'Margen ($/L)',
+            data: margins,
+            borderColor: '#38bdf8',
+            backgroundColor: '#38bdf8',
+            borderWidth: 2,
+            yAxisID: 'y1',
+            tension: 0.3
+          },
+          {
+            type: 'bar',
+            label: 'Miles de Litros (kL)',
+            data: volumes,
+            backgroundColor: 'rgba(2, 132, 199, 0.45)',
+            borderRadius: 4,
+            yAxisID: 'y'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          y1: { position: 'right', ticks: { color: '#38bdf8', font: { size: 10 } }, grid: { display: false } }
+        },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', font: { size: 10 } } }
+        }
+      }
+    });
+  }
+}
+
+/**
+ * 3. Proyección a 30 Días y Modelo Predictivo
+ */
+function updateProjection() {
+  const d = window.dataManager.data;
+  const days = [];
+  const balanceData = [];
+  const inData = [];
+  const outData = [];
+
+  let currentBalance = d.initialBankBalance;
+  const baseDailyVolume = d.dailyVolumeTarget * (1 + stressState.volumeDeltaPercent / 100);
+  const dieselCost = d.dieselCostBase + stressState.costDelta;
+
+  let lowestBalance = currentBalance;
+  let lowestDay = 1;
+  let totalCommittedOut = 0;
+  let totalProjectedIn = 0;
+
+  for (let day = 1; day <= 30; day++) {
+    days.push(`Día ${day}`);
+    
+    // Entradas
+    const cashSales = Math.round(baseDailyVolume * 0.30 * d.dieselTargetPrice);
+    let creditCollected = 0;
+    d.clients.forEach(c => {
+      if ((c.dueDay + stressState.delayDays) === day) {
+        creditCollected += c.balanceDue;
+      }
+    });
+    if (creditCollected === 0) {
+      creditCollected = Math.round(baseDailyVolume * 0.70 * d.dieselTargetPrice * 0.85);
+    }
+    const totalIn = cashSales + creditCollected;
+
+    // Salidas
+    const dieselPurchase = (day % 2 === 1) ? Math.round(baseDailyVolume * 2 * dieselCost) : 0;
+    const freightExpense = (day % 2 === 1) ? Math.round(baseDailyVolume * 2 * d.freightCostPerLiter) : 0;
+    const payroll = (day === 15 || day === 30) ? 320000 : 0;
+    const maintenance = ([5, 12, 19, 26].includes(day)) ? 55000 : 0;
+    const taxes = (day === 17) ? 580000 : 0;
+    const otherFixed = (day === 1) ? 120000 : (day === 10 ? 150000 : 15000);
+
+    const totalOut = dieselPurchase + freightExpense + payroll + maintenance + taxes + otherFixed;
+
+    currentBalance = currentBalance + totalIn - totalOut;
+    balanceData.push(currentBalance);
+    inData.push(totalIn);
+    outData.push(totalOut);
+
+    totalProjectedIn += totalIn;
+    totalCommittedOut += totalOut;
+
+    if (currentBalance < lowestBalance) {
+      lowestBalance = currentBalance;
+      lowestDay = day;
+    }
+  }
+
+  // Métricas del modelo
+  setText('val-proj-min-balance', `$${lowestBalance.toLocaleString('es-MX', { minimumFractionDigits: 0 })}`);
+  setText('val-proj-min-day', `Valle crítico: Día ${lowestDay}`);
+  setText('val-proj-total-in', `$${(totalProjectedIn / 1000000).toFixed(2)}M`);
+  setText('val-proj-total-out', `$${(totalCommittedOut / 1000000).toFixed(2)}M`);
+
+  const coverageRatio = ((d.initialBankBalance + totalProjectedIn) / totalCommittedOut).toFixed(2);
+  setText('val-proj-coverage', `${coverageRatio}x`);
+
+  // Alerta de estrés
+  const stressAlert = document.getElementById('proj-stress-alert');
+  if (stressAlert) {
+    if (lowestBalance < 0) {
+      stressAlert.className = 'alert-banner badge-red';
+      stressAlert.innerHTML = `
+        <div class="alert-icon">🚨</div>
+        <div>
+          <div class="alert-text-title">ALERTA DE DÉFICIT DE CAJA</div>
+          <div class="alert-text-desc">En este escenario de estrés, la empresa cae en saldo negativo el <strong>Día ${lowestDay} ($${lowestBalance.toLocaleString('es-MX')})</strong>. Se requiere anticipar cobranza o negociar plazo con refinería.</div>
+        </div>
+      `;
+    } else if (lowestBalance < d.safetyCashThreshold) {
+      stressAlert.className = 'alert-banner badge-yellow';
+      stressAlert.innerHTML = `
+        <div class="alert-icon">⚠️</div>
+        <div>
+          <div class="alert-text-title">PRECAUCIÓN: CAJA POR DEBAJO DEL MÍNIMO</div>
+          <div class="alert-text-desc">El saldo tocará su punto más bajo el <strong>Día ${lowestDay} ($${lowestBalance.toLocaleString('es-MX')})</strong>, por debajo del umbral de seguridad de $${d.safetyCashThreshold.toLocaleString('es-MX')}.</div>
+        </div>
+      `;
+    } else {
+      stressAlert.className = 'alert-banner badge-green';
+      stressAlert.innerHTML = `
+        <div class="alert-icon">✅</div>
+        <div>
+          <div class="alert-text-title">FLUJO DE CAJA HOLGADO</div>
+          <div class="alert-text-desc">Todos los compromisos de compra de diesel, nómina e impuestos están cubiertos con margen de seguridad.</div>
+        </div>
+      `;
+    }
+  }
+
+  renderProjectionChart(days, balanceData, d.safetyCashThreshold);
+}
+
+function renderProjectionChart(days, balanceData, threshold) {
+  const ctx = document.getElementById('chart-projection-30d');
+  if (!ctx) return;
+
+  if (projectionChart) projectionChart.destroy();
+
+  const labels = days || Array.from({ length: 30 }, (_, i) => `Día ${i + 1}`);
+  const data = balanceData || [];
+
+  projectionChart = new Chart(ctx, {
     type: 'line',
     data: {
       labels: labels,
       datasets: [
         {
-          label: 'Saldo Caja Proyectado ($k MXN)',
-          data: balances,
-          borderColor: '#00d2ff',
-          backgroundColor: 'rgba(0, 210, 255, 0.12)',
-          borderWidth: 3,
+          label: 'Saldo Bancario Proyectado ($)',
+          data: data,
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56, 189, 248, 0.12)',
           fill: true,
           tension: 0.35,
-          pointBackgroundColor: '#ffffff',
-          pointBorderColor: '#00d2ff',
-          pointRadius: 3
+          pointRadius: 2,
+          pointHoverRadius: 6,
+          borderWidth: 2.5
         },
         {
-          label: 'Caja Mínima de Seguridad ($800k)',
-          data: safetyLine,
-          borderColor: '#ef4444',
-          borderWidth: 2,
+          label: 'Caja Mínima de Seguridad',
+          data: Array(30).fill(threshold || 800000),
+          borderColor: '#f59e0b',
           borderDash: [5, 5],
           pointRadius: 0,
+          borderWidth: 1.5,
           fill: false
         }
       ]
@@ -450,21 +491,23 @@ function renderProjectionChart() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          labels: { color: '#94a3b8', font: { size: 11 } }
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxTicksLimit: 10 }, grid: { display: false } },
+        y: {
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 9 },
+            callback: (val) => `$${(val / 1000000).toFixed(1)}M`
+          },
+          grid: { color: 'rgba(255, 255, 255, 0.06)' }
         }
       },
-      scales: {
-        x: {
-          grid: { color: 'rgba(255, 255, 255, 0.05)' },
-          ticks: { color: '#64748b', font: { size: 10 } }
-        },
-        y: {
-          grid: { color: 'rgba(255, 255, 255, 0.05)' },
-          ticks: {
-            color: '#64748b',
-            callback: (val) => `$${val}k`
+      plugins: {
+        legend: { labels: { color: '#cbd5e1', font: { size: 10 } } },
+        tooltip: {
+          callbacks: {
+            label: (item) => `${item.dataset.label}: $${item.raw.toLocaleString('es-MX')} MXN`
           }
         }
       }
@@ -472,39 +515,51 @@ function renderProjectionChart() {
   });
 }
 
-/* ==========================================================================
-   8. DYNAMIC METRICS & SEMAPHORES
-   ========================================================================== */
-function renderDynamicMetrics() {
-  if (!window.dataManager) return;
-  const kpis = window.dataManager.calculateKPIs(stressState);
-
-  // Focus Timer metric
-  const focusTimeDisplay = document.getElementById('focus-time-metric');
-  if (focusTimeDisplay) {
-    focusTimeDisplay.textContent = `${kpis.cashRunwayDays} Días`;
-  }
-
-  // Margin indicator
-  const marginBadge = document.getElementById('kpi-margin-badge');
-  if (marginBadge) {
-    marginBadge.textContent = `$${kpis.unitGrossMargin.toFixed(2)}/L`;
-  }
+/**
+ * 4. Matriz de KPIs y Detalles
+ */
+function renderKPIsMatrix() {
+  // Ya renderizado estáticamente en HTML con interactividad
 }
 
-/* ==========================================================================
-   9. THEME TOGGLE (DARK / LIGHT)
-   ========================================================================== */
-function initThemeToggle() {
-  const toggleBtn = document.getElementById('theme-toggle-btn');
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', () => {
-      document.body.classList.toggle('light-theme');
-      const isLight = document.body.classList.contains('light-theme');
-      toggleBtn.innerHTML = `
-        <i class="fa-solid ${isLight ? 'fa-moon' : 'fa-sun'} dock-theme-icon"></i>
-        <span>${isLight ? 'Dark' : 'Light'}</span>
-      `;
-    });
-  }
+/**
+ * 5. Tablas de Operaciones y Clientes
+ */
+function renderRecentOperationsTable() {
+  const tbody = document.getElementById('tbody-operations');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const ops = [...window.dataManager.data.recentOperations].reverse();
+  ops.forEach(op => {
+    const margin = (op.sellPrice - op.buyCost - op.freight).toFixed(2);
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${op.date.slice(5)}</td>
+      <td>${op.litersSold.toLocaleString()} L</td>
+      <td>$${op.sellPrice.toFixed(2)}</td>
+      <td style="color: #38bdf8; font-weight: bold;">$${margin}</td>
+      <td>$${(op.cashCollected / 1000).toFixed(0)}k</td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function renderClientsTable() {
+  const tbody = document.getElementById('tbody-clients');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  window.dataManager.data.clients.forEach(c => {
+    const row = document.createElement('tr');
+    const badgeColor = c.riskScore === 'Bajo' ? '#10b981' : '#f59e0b';
+    row.innerHTML = `
+      <td style="font-weight: 600;">${c.name}</td>
+      <td>${c.termsDays}d</td>
+      <td>$${(c.balanceDue / 1000).toFixed(0)}k</td>
+      <td>Día ${c.dueDay}</td>
+      <td><span style="color: ${badgeColor}; font-weight: bold; font-size: 0.75rem;">● ${c.riskScore}</span></td>
+    `;
+    tbody.appendChild(row);
+  });
 }
