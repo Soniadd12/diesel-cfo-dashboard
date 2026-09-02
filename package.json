@@ -1,0 +1,24 @@
+{
+  "name": "diesel-cfo-dashboard",
+  "version": "1.0.0",
+  "description": "Tablero de Control Financiero Ejecutivo para Distribución de Diésel - Modo Demo Offline",
+  "main": "app.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.js",
+    "check-syntax": "node --check app.js && node --check data_manager.js && node --check sw.js",
+    "sync-pwa": "node scripts/sync_pwa.js",
+    "check-sync": "node scripts/check_sync.js",
+    "audit": "npm audit --audit-level=high"
+  },
+  "keywords": [
+    "cfo",
+    "diesel",
+    "financial-dashboard",
+    "pwa",
+    "security-hardened"
+  ],
+  "author": "Diesel CFO Security Team",
+  "license": "UNLICENSED",
+  "private": true
+}

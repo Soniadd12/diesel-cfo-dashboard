@@ -1,6 +1,11 @@
 /**
  * Motor Financiero y Controlador de la App Móvil Android
  * Diesel CFO - Tablero de Control Financiero
+ *
+ * SEGURIDAD:
+ * - Eliminación de innerHTML para neutralizar XSS persistente y DOM-based.
+ * - Validación exhaustiva de entradas (NaN, Infinity, negativos, rangos de negocio).
+ * - Manejo seguro de memoria y gráficos Chart.js.
  */
 
 let projectionChart = null;
@@ -83,7 +88,8 @@ function initStressSliders() {
 
   if (delaySlider) {
     delaySlider.addEventListener('input', (e) => {
-      stressState.delayDays = parseInt(e.target.value, 10);
+      const val = parseInt(e.target.value, 10);
+      stressState.delayDays = Number.isFinite(val) ? Math.max(0, Math.min(val, 30)) : 0;
       if (delayVal) delayVal.textContent = `+${stressState.delayDays} Días`;
       updateProjection();
     });
@@ -91,7 +97,8 @@ function initStressSliders() {
 
   if (costSlider) {
     costSlider.addEventListener('input', (e) => {
-      stressState.costDelta = parseFloat(e.target.value);
+      const val = parseFloat(e.target.value);
+      stressState.costDelta = Number.isFinite(val) ? Math.max(-5.0, Math.min(val, 5.0)) : 0.0;
       const sign = stressState.costDelta >= 0 ? '+' : '';
       if (costVal) costVal.textContent = `${sign}$${stressState.costDelta.toFixed(2)}/L`;
       updateProjection();
@@ -100,7 +107,8 @@ function initStressSliders() {
 
   if (volSlider) {
     volSlider.addEventListener('input', (e) => {
-      stressState.volumeDeltaPercent = parseInt(e.target.value, 10);
+      const val = parseInt(e.target.value, 10);
+      stressState.volumeDeltaPercent = Number.isFinite(val) ? Math.max(-50, Math.min(val, 100)) : 0;
       const sign = stressState.volumeDeltaPercent >= 0 ? '+' : '';
       if (volVal) volVal.textContent = `${sign}${stressState.volumeDeltaPercent}%`;
       updateProjection();
@@ -123,24 +131,36 @@ function initStressSliders() {
 }
 
 /**
- * Manejo del formulario de captura diaria
+ * Manejo del formulario de captura diaria con validación estricta
  */
 function initDataEntryForm() {
   const form = document.getElementById('form-daily-entry');
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const liters = parseFloat(document.getElementById('input-liters').value);
-      const sellPrice = parseFloat(document.getElementById('input-sell-price').value);
-      const buyCost = parseFloat(document.getElementById('input-buy-cost').value);
-      const freight = parseFloat(document.getElementById('input-freight').value);
-      const collected = parseFloat(document.getElementById('input-collected').value);
-      const payments = parseFloat(document.getElementById('input-payments').value);
-      const shrinkage = parseFloat(document.getElementById('input-shrinkage').value || 0.2);
+
+      const parsePositive = (val, max, def = 0) => {
+        const num = parseFloat(val);
+        if (!Number.isFinite(num) || num < 0 || num > max) return null;
+        return num;
+      };
+
+      const liters = parsePositive(document.getElementById('input-liters').value, 500000);
+      const sellPrice = parsePositive(document.getElementById('input-sell-price').value, 200);
+      const buyCost = parsePositive(document.getElementById('input-buy-cost').value, 200);
+      const freight = parsePositive(document.getElementById('input-freight').value, 100);
+      const collected = parsePositive(document.getElementById('input-collected').value, 50000000);
+      const payments = parsePositive(document.getElementById('input-payments').value, 50000000);
+      const shrinkage = parsePositive(document.getElementById('input-shrinkage').value || '0.2', 100, 0.2);
+
+      if (liters === null || sellPrice === null || buyCost === null || freight === null || collected === null || payments === null || shrinkage === null) {
+        alert('⚠️ Por favor ingresa valores numéricos válidos dentro de los límites operativos.');
+        return;
+      }
 
       const newOp = {
         date: new Date().toISOString().slice(0, 10),
-        litersSold: liters,
+        litersSold: Math.floor(liters),
         sellPrice: sellPrice,
         buyCost: buyCost,
         freight: freight,
@@ -149,11 +169,11 @@ function initDataEntryForm() {
         shrinkagePercent: shrinkage
       };
 
-      // Actualizar saldo de banco aproximado
-      window.dataManager.data.initialBankBalance += (collected - payments);
+      // Actualizar saldo de banco sintético
+      window.dataManager.data.initialBankBalance = Math.max(0, window.dataManager.data.initialBankBalance + (collected - payments));
       window.dataManager.addOperation(newOp);
 
-      alert('✅ Registro diario guardado exitosamente. Métricas actualizadas.');
+      alert('✅ Registro sintético guardado exitosamente. Métricas recalculadas.');
       form.reset();
       renderAllViews();
       switchView('view-dashboard');
@@ -177,10 +197,10 @@ function initDataEntryForm() {
   const btnResetData = document.getElementById('btn-reset-all-data');
   if (btnResetData) {
     btnResetData.addEventListener('click', () => {
-      if (confirm('¿Deseas restablecer los datos a los valores de ejemplo originales de la empresa?')) {
-        window.dataManager.resetToDefault();
+      if (confirm('¿Deseas restablecer los datos locales a los valores sintéticos de ejemplo?')) {
+        window.dataManager.clearAllData();
         renderAllViews();
-        alert('Datos restaurados.');
+        alert('Datos locales purgados y restablecidos.');
       }
     });
   }
@@ -207,37 +227,35 @@ function renderDashboard() {
   const currentMargin = (d.dieselTargetPrice - d.dieselCostBase - d.freightCostPerLiter);
   
   // Cálculo de Runway (Días de supervivencia)
-  // Gasto promedio diario operativo + pagos
-  const avgDailyBurn = 76000; // Gastos fijos + flete diario promedio sin compras de producto
-  const runwayDays = Math.round(d.initialBankBalance / avgDailyBurn);
+  const avgDailyBurn = 76000;
+  const runwayDays = Math.max(0, Math.round(d.initialBankBalance / avgDailyBurn));
 
   // Semáforo General
-  let statusBadge = document.getElementById('hero-status-badge');
-  let statusText = document.getElementById('hero-status-text');
-  let heroAdvice = document.getElementById('hero-advice-text');
+  const statusBadge = document.getElementById('hero-status-badge');
+  const heroAdvice = document.getElementById('hero-advice-text');
 
   if (d.initialBankBalance > 1200000 && currentMargin >= 1.80 && runwayDays >= 21) {
     if (statusBadge) {
       statusBadge.className = 'temp-badge badge-green';
-      statusBadge.innerHTML = '🟢 TEMPERATURA: ÓPTIMA';
+      statusBadge.textContent = '🟢 ÓPTIMA';
     }
     if (heroAdvice) heroAdvice.textContent = 'Flujo de caja holgado. Margen unitario por litro saludable ($1.85/L). Capacidad para adquirir volumen adicional con descuento.';
   } else if (d.initialBankBalance > 700000 && currentMargin >= 1.30) {
     if (statusBadge) {
       statusBadge.className = 'temp-badge badge-yellow';
-      statusBadge.innerHTML = '🟡 TEMPERATURA: PRECAUCIÓN';
+      statusBadge.textContent = '🟡 PRECAUCIÓN';
     }
     if (heroAdvice) heroAdvice.textContent = 'Atención con la cobranza de clientes con crédito a 30 días. No demorar compras en terminal para evitar sobrecostos.';
   } else {
     if (statusBadge) {
       statusBadge.className = 'temp-badge badge-red';
-      statusBadge.innerHTML = '🔴 TEMPERATURA: CRÍTICA';
+      statusBadge.textContent = '🔴 CRÍTICA';
     }
     if (heroAdvice) heroAdvice.textContent = 'Riesgo de iliquidez a corto plazo. Limitar créditos no esenciales y acelerar cobranza inmediata.';
   }
 
   // Métricas principales
-  setText('val-bank-balance', `$${d.initialBankBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
+  setText('val-bank-balance', `$${d.initialBankBalance.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   setText('val-unit-margin', `$${currentMargin.toFixed(2)} / L`);
   setText('val-runway-days', `${runwayDays} Días`);
   setText('val-daily-volume', `${d.dailyVolumeTarget.toLocaleString()} L / día`);
@@ -272,6 +290,8 @@ function setText(id, text) {
  * 2. Gráficos interactivos del Dashboard
  */
 function renderDashboardCharts() {
+  if (typeof Chart === 'undefined') return;
+
   const ctxExpenses = document.getElementById('chart-expenses-breakdown');
   if (ctxExpenses) {
     if (expensesChart) expensesChart.destroy();
@@ -303,7 +323,7 @@ function renderDashboardCharts() {
   if (ctxMarginHistory) {
     if (marginHistoryChart) marginHistoryChart.destroy();
     const ops = window.dataManager.data.recentOperations;
-    const labels = ops.map(o => o.date.slice(5));
+    const labels = ops.map(o => String(o.date).slice(5));
     const margins = ops.map(o => (o.sellPrice - o.buyCost - o.freight).toFixed(2));
     const volumes = ops.map(o => o.litersSold / 1000);
 
@@ -408,51 +428,57 @@ function updateProjection() {
   }
 
   // Métricas del modelo
-  setText('val-proj-min-balance', `$${lowestBalance.toLocaleString('es-MX', { minimumFractionDigits: 0 })}`);
+  setText('val-proj-min-balance', `$${lowestBalance.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`);
   setText('val-proj-min-day', `Valle crítico: Día ${lowestDay}`);
   setText('val-proj-total-in', `$${(totalProjectedIn / 1000000).toFixed(2)}M`);
   setText('val-proj-total-out', `$${(totalCommittedOut / 1000000).toFixed(2)}M`);
 
-  const coverageRatio = ((d.initialBankBalance + totalProjectedIn) / totalCommittedOut).toFixed(2);
+  const coverageRatio = totalCommittedOut > 0 ? ((d.initialBankBalance + totalProjectedIn) / totalCommittedOut).toFixed(2) : '1.00';
   setText('val-proj-coverage', `${coverageRatio}x`);
 
-  // Alerta de estrés
+  // Alerta de estrés con manipulación segura del DOM (sin innerHTML)
   const stressAlert = document.getElementById('proj-stress-alert');
   if (stressAlert) {
+    stressAlert.replaceChildren(); // Limpiar hijos de forma segura
+
+    const iconDiv = document.createElement('div');
+    iconDiv.className = 'alert-icon';
+
+    const textContainer = document.createElement('div');
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'alert-text-title';
+    const descDiv = document.createElement('div');
+    descDiv.className = 'alert-text-desc';
+
     if (lowestBalance < 0) {
       stressAlert.className = 'alert-banner badge-red';
-      stressAlert.innerHTML = `
-        <div class="alert-icon">🚨</div>
-        <div>
-          <div class="alert-text-title">ALERTA DE DÉFICIT DE CAJA</div>
-          <div class="alert-text-desc">En este escenario de estrés, la empresa cae en saldo negativo el <strong>Día ${lowestDay} ($${lowestBalance.toLocaleString('es-MX')})</strong>. Se requiere anticipar cobranza o negociar plazo con refinería.</div>
-        </div>
-      `;
+      iconDiv.textContent = '🚨';
+      titleDiv.textContent = 'ALERTA DE DÉFICIT DE CAJA';
+      descDiv.textContent = `En este escenario de estrés, la empresa cae en saldo negativo el Día ${lowestDay} ($${lowestBalance.toLocaleString('es-MX')}). Se requiere anticipar cobranza o negociar plazo con terminal.`;
     } else if (lowestBalance < d.safetyCashThreshold) {
       stressAlert.className = 'alert-banner badge-yellow';
-      stressAlert.innerHTML = `
-        <div class="alert-icon">⚠️</div>
-        <div>
-          <div class="alert-text-title">PRECAUCIÓN: CAJA POR DEBAJO DEL MÍNIMO</div>
-          <div class="alert-text-desc">El saldo tocará su punto más bajo el <strong>Día ${lowestDay} ($${lowestBalance.toLocaleString('es-MX')})</strong>, por debajo del umbral de seguridad de $${d.safetyCashThreshold.toLocaleString('es-MX')}.</div>
-        </div>
-      `;
+      iconDiv.textContent = '⚠️';
+      titleDiv.textContent = 'PRECAUCIÓN: CAJA POR DEBAJO DEL MÍNIMO';
+      descDiv.textContent = `El saldo tocará su punto más bajo el Día ${lowestDay} ($${lowestBalance.toLocaleString('es-MX')}), por debajo del umbral de seguridad de $${d.safetyCashThreshold.toLocaleString('es-MX')}.`;
     } else {
       stressAlert.className = 'alert-banner badge-green';
-      stressAlert.innerHTML = `
-        <div class="alert-icon">✅</div>
-        <div>
-          <div class="alert-text-title">FLUJO DE CAJA HOLGADO</div>
-          <div class="alert-text-desc">Todos los compromisos de compra de diesel, nómina e impuestos están cubiertos con margen de seguridad.</div>
-        </div>
-      `;
+      iconDiv.textContent = '✅';
+      titleDiv.textContent = 'FLUJO DE CAJA HOLGADO';
+      descDiv.textContent = 'Todos los compromisos de compra de diesel, nómina e impuestos están cubiertos con margen de seguridad.';
     }
+
+    textContainer.appendChild(titleDiv);
+    textContainer.appendChild(descDiv);
+    stressAlert.appendChild(iconDiv);
+    stressAlert.appendChild(textContainer);
   }
 
   renderProjectionChart(days, balanceData, d.safetyCashThreshold);
 }
 
 function renderProjectionChart(days, balanceData, threshold) {
+  if (typeof Chart === 'undefined') return;
+
   const ctx = document.getElementById('chart-projection-30d');
   if (!ctx) return;
 
@@ -519,28 +545,45 @@ function renderProjectionChart(days, balanceData, threshold) {
  * 4. Matriz de KPIs y Detalles
  */
 function renderKPIsMatrix() {
-  // Ya renderizado estáticamente en HTML con interactividad
+  // Renderizado declarativo seguro en HTML
 }
 
 /**
- * 5. Tablas de Operaciones y Clientes
+ * 5. Tablas de Operaciones y Clientes (Construcción segura con textContent y createElement)
  */
 function renderRecentOperationsTable() {
   const tbody = document.getElementById('tbody-operations');
   if (!tbody) return;
-  tbody.innerHTML = '';
+  tbody.replaceChildren();
 
   const ops = [...window.dataManager.data.recentOperations].reverse();
   ops.forEach(op => {
     const margin = (op.sellPrice - op.buyCost - op.freight).toFixed(2);
     const row = document.createElement('tr');
-    row.innerHTML = `
-      <td>${op.date.slice(5)}</td>
-      <td>${op.litersSold.toLocaleString()} L</td>
-      <td>$${op.sellPrice.toFixed(2)}</td>
-      <td style="color: #38bdf8; font-weight: bold;">$${margin}</td>
-      <td>$${(op.cashCollected / 1000).toFixed(0)}k</td>
-    `;
+
+    const tdDate = document.createElement('td');
+    tdDate.textContent = String(op.date).slice(5);
+
+    const tdLiters = document.createElement('td');
+    tdLiters.textContent = `${Number(op.litersSold).toLocaleString()} L`;
+
+    const tdPrice = document.createElement('td');
+    tdPrice.textContent = `$${Number(op.sellPrice).toFixed(2)}`;
+
+    const tdMargin = document.createElement('td');
+    tdMargin.style.color = '#38bdf8';
+    tdMargin.style.fontWeight = 'bold';
+    tdMargin.textContent = `$${margin}`;
+
+    const tdCollected = document.createElement('td');
+    tdCollected.textContent = `$${(Number(op.cashCollected) / 1000).toFixed(0)}k`;
+
+    row.appendChild(tdDate);
+    row.appendChild(tdLiters);
+    row.appendChild(tdPrice);
+    row.appendChild(tdMargin);
+    row.appendChild(tdCollected);
+
     tbody.appendChild(row);
   });
 }
@@ -548,18 +591,52 @@ function renderRecentOperationsTable() {
 function renderClientsTable() {
   const tbody = document.getElementById('tbody-clients');
   if (!tbody) return;
-  tbody.innerHTML = '';
+  tbody.replaceChildren();
 
   window.dataManager.data.clients.forEach(c => {
     const row = document.createElement('tr');
-    const badgeColor = c.riskScore === 'Bajo' ? '#10b981' : '#f59e0b';
-    row.innerHTML = `
-      <td style="font-weight: 600;">${c.name}</td>
-      <td>${c.termsDays}d</td>
-      <td>$${(c.balanceDue / 1000).toFixed(0)}k</td>
-      <td>Día ${c.dueDay}</td>
-      <td><span style="color: ${badgeColor}; font-weight: bold; font-size: 0.75rem;">● ${c.riskScore}</span></td>
-    `;
+
+    const tdName = document.createElement('td');
+    tdName.style.fontWeight = '600';
+    tdName.textContent = String(c.name);
+
+    const tdTerms = document.createElement('td');
+    tdTerms.textContent = `${c.termsDays}d`;
+
+    const tdBalance = document.createElement('td');
+    tdBalance.textContent = `$${(Number(c.balanceDue) / 1000).toFixed(0)}k`;
+
+    const tdDue = document.createElement('td');
+    tdDue.textContent = `Día ${c.dueDay}`;
+
+    const tdRisk = document.createElement('td');
+    const badgeColor = c.riskScore === 'Bajo' ? '#10b981' : (c.riskScore === 'Medio' ? '#f59e0b' : '#ef4444');
+
+    const spanRisk = document.createElement('span');
+    spanRisk.style.color = badgeColor;
+    spanRisk.style.fontWeight = 'bold';
+    spanRisk.style.fontSize = '0.75rem';
+    spanRisk.textContent = `● ${c.riskScore}`;
+    tdRisk.appendChild(spanRisk);
+
+    row.appendChild(tdName);
+    row.appendChild(tdTerms);
+    row.appendChild(tdBalance);
+    row.appendChild(tdDue);
+    row.appendChild(tdRisk);
+
     tbody.appendChild(row);
   });
+}
+
+// Exportación para tests
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    stressState,
+    switchView,
+    renderDashboard,
+    updateProjection,
+    renderRecentOperationsTable,
+    renderClientsTable
+  };
 }

@@ -6,6 +6,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.text.NumberFormat
 import java.util.Locale
 
+/**
+ * Repositorio de Datos Financieros para Diesel CFO
+ *
+ * SEGURIDAD:
+ * - MODO DEMO OFFLINE — DATOS SINTÉTICOS.
+ * - Este repositorio maneja datos únicamente en memoria con fines de demostración.
+ * - No persistir credenciales ni datos financieros reales sin autenticación y cifrado.
+ */
+
 data class FinancialSummary(
     val bankBalance: Double = 1850000.0,
     val targetSellPrice: Double = 24.50,
@@ -17,7 +26,7 @@ data class FinancialSummary(
     val unitMargin: Double = 1.85,
     val statusText: String = "ÓPTIMA",
     val statusColorHex: Long = 0xFF10B981, // Green
-    val cfoAdvice: String = "Flujo de caja holgado. Margen unitario por litro saludable ($1.85/L). Capacidad para adquirir volumen adicional con descuento en terminal."
+    val cfoAdvice: String = "Flujo de caja holgado. Margen unitario por litro saludable ($1.85/L). Capacidad para adquirir volumen adicional con descuento en terminal (Datos sintéticos demo)."
 )
 
 data class OperationRecord(
@@ -120,11 +129,11 @@ class DataRepository {
         // Status
         val (statusText, statusColor, advice) = when {
             currentSummary.bankBalance > 1200000 && unitMargin >= 1.80 && runway >= 21 ->
-                Triple("ÓPTIMA", 0xFF10B981, "Flujo de caja holgado. Margen unitario por litro saludable ($${String.format(Locale.US, "%.2f", unitMargin)}/L). Capacidad para adquirir volumen adicional con descuento.")
+                Triple("ÓPTIMA", 0xFF10B981, "Flujo de caja holgado. Margen unitario por litro saludable ($${String.format(Locale.US, "%.2f", unitMargin)}/L). Capacidad para adquirir volumen adicional con descuento (Demo sintético).")
             currentSummary.bankBalance > 700000 && unitMargin >= 1.30 ->
-                Triple("PRECAUCIÓN", 0xFFF59E0B, "Atención con la cobranza de clientes con crédito a 30 días. No demorar compras en terminal para evitar sobrecostos.")
+                Triple("PRECAUCIÓN", 0xFFF59E0B, "Atención con la cobranza de clientes con crédito a 30 días. No demorar compras en terminal para evitar sobrecostos (Demo sintético).")
             else ->
-                Triple("CRÍTICA", 0xFFEF4444, "Riesgo de iliquidez a corto plazo. Limitar créditos no esenciales y acelerar cobranza inmediata.")
+                Triple("CRÍTICA", 0xFFEF4444, "Riesgo de iliquidez a corto plazo. Limitar créditos no esenciales y acelerar cobranza inmediata (Demo sintético).")
         }
 
         _summary.value = currentSummary.copy(
@@ -203,7 +212,8 @@ class DataRepository {
 
     companion object {
         fun formatCurrency(amount: Double): String {
-            val format = NumberFormat.getCurrencyInstance(Locale("es", "MX"))
+            val locale = Locale.Builder().setLanguage("es").setRegion("MX").build()
+            val format = NumberFormat.getCurrencyInstance(locale)
             return format.format(amount)
         }
 
@@ -216,12 +226,12 @@ class DataRepository {
         )
 
         private fun getDefaultClients(): List<ClientCredit> = listOf(
-            ClientCredit("C1", "Transportes del Norte S.A.", 21, 1850000.0, 6, "Bajo"),
-            ClientCredit("C2", "Constructora y Pavimentos MX", 30, 2400000.0, 14, "Medio"),
-            ClientCredit("C3", "Agroindustrias del Bajío", 15, 980000.0, 3, "Bajo"),
-            ClientCredit("C4", "Minera Los Andes S.A.", 28, 3200000.0, 22, "Bajo"),
-            ClientCredit("C5", "Autotransportes Rápidos", 7, 450000.0, 2, "Bajo"),
-            ClientCredit("C6", "Flotillas Express B2B", 15, 820000.0, 18, "Medio")
+            ClientCredit("C1", "Transportes del Norte S.A. (Demo)", 21, 1850000.0, 6, "Bajo"),
+            ClientCredit("C2", "Constructora y Pavimentos MX (Demo)", 30, 2400000.0, 14, "Medio"),
+            ClientCredit("C3", "Agroindustrias del Bajío (Demo)", 15, 980000.0, 3, "Bajo"),
+            ClientCredit("C4", "Minera Los Andes S.A. (Demo)", 28, 3200000.0, 22, "Bajo"),
+            ClientCredit("C5", "Autotransportes Rápidos (Demo)", 7, 450000.0, 2, "Bajo"),
+            ClientCredit("C6", "Flotillas Express B2B (Demo)", 15, 820000.0, 18, "Medio")
         )
     }
 }

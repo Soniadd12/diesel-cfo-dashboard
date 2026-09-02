@@ -1,0 +1,17 @@
+# Seguridad y configuración del repositorio
+* @Soniadd12
+
+# Políticas y configuración de agentes AI
+/.claude/ @Soniadd12
+/CLAUDE.md @Soniadd12
+/SEGURIDAD.MD @Soniadd12
+/SECURITY.md @Soniadd12
+
+# Configuración de Integración Continua (CI)
+/.github/ @Soniadd12
+
+# Archivos críticos de seguridad y almacenamiento
+/data_manager.js @Soniadd12
+/app.js @Soniadd12
+/sw.js @Soniadd12
+/vercel.json @Soniadd12

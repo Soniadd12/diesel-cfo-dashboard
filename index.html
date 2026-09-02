@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Diesel CFO - Tablero de Control Financiero</title>
+  <title>Diesel CFO - Tablero de Control Financiero (Demo)</title>
   
   <!-- PWA & Android Meta Tags -->
   <link rel="manifest" href="manifest.json">
@@ -12,12 +12,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Diesel CFO">
 
-  <!-- Icons & Fonts -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Icons & Fonts (Pinned with SRI integrity) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer">
   
-  <!-- Chart.js & SheetJS (Excel Generator) -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js & SheetJS (Excel Generator) - Pinned versions with crossorigin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
   <!-- Custom Styles -->
   <link rel="stylesheet" href="styles.css">
@@ -32,13 +32,22 @@
         <div class="header-icon">⛽</div>
         <div>
           <h1 class="header-title">DIESEL CFO</h1>
-          <div class="header-subtitle">Control Ejecutivo de Gestión</div>
+          <div class="header-subtitle">Control Ejecutivo de Gestión (Demo)</div>
         </div>
       </div>
       <button class="btn-secondary" id="btn-export-excel" style="padding: 6px 10px; font-size: 0.75rem;">
         <i class="fa-solid fa-file-excel" style="color: #10b981;"></i> Excel
       </button>
     </header>
+
+    <!-- Security & Demo Disclaimer Banner -->
+    <div class="demo-banner">
+      <i class="fa-solid fa-shield-halved"></i>
+      <div>
+        <strong>MODO DEMO OFFLINE — DATOS SINTÉTICOS</strong><br>
+        <span>Ambiente demostrativo local. No almacenes información financiera real.</span>
+      </div>
+    </div>
 
     <!-- ========================================== -->
     <!-- VISTA 1: DASHBOARD (TEMPERATURA GENERAL)   -->
@@ -52,7 +61,7 @@
           <span id="hero-status-badge" class="temp-badge badge-green">🟢 ÓPTIMA</span>
         </div>
         
-        <div style="font-size: 0.75rem; color: #94a3b8;">Saldo Disponible Inmediato (Bancos)</div>
+        <div style="font-size: 0.75rem; color: #94a3b8;">Saldo Disponible Inmediato (Bancos - Sintético)</div>
         <div class="temp-main-metric" id="val-bank-balance">$1,850,000.00</div>
         
         <div class="temp-detail-grid">
@@ -112,7 +121,7 @@
             <div class="kpi-dot"></div>
           </div>
           <div class="kpi-value">23 Días</div>
-          <div class="kpi-caption">Meta: <25 Días</div>
+          <div class="kpi-caption">Meta: &lt; 25 Días</div>
         </div>
 
         <div class="kpi-card" id="kpi-gap">
@@ -255,7 +264,7 @@
       <div class="card">
         <div class="card-title-row">
           <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">1. Cash Runway (Días de Supervivencia)</span>
-          <span class="temp-badge badge-green">Meta: > 21 Días</span>
+          <span class="temp-badge badge-green">Meta: &gt; 21 Días</span>
         </div>
         <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
           <strong>¿Qué mide?</strong> Cuántos días puede operar la empresa sin recibir un solo peso de cobranza adicional.
@@ -269,7 +278,7 @@
       <div class="card">
         <div class="card-title-row">
           <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">2. Margen Bruto por Litro ($/L)</span>
-          <span class="temp-badge badge-green">Meta: > $1.80 / L</span>
+          <span class="temp-badge badge-green">Meta: &gt; $1.80 / L</span>
         </div>
         <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
           <strong>¿Qué mide?</strong> Ganancia neta unitaria tras pagar el diesel en refinería y el flete de la pipa.
@@ -283,7 +292,7 @@
       <div class="card">
         <div class="card-title-row">
           <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">3. Cobertura de Pagos a 30 Días</span>
-          <span class="temp-badge badge-green">Meta: > 1.30x</span>
+          <span class="temp-badge badge-green">Meta: &gt; 1.30x</span>
         </div>
         <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
           <strong>¿Qué mide?</strong> Proporción entre la caja esperada y los compromisos firmes (pedidos de diesel, nóminas, impuestos).
@@ -311,7 +320,7 @@
       <div class="card">
         <div class="card-title-row">
           <span style="font-weight: 700; color: #38bdf8; font-size: 0.85rem;">5. Mermas y Faltantes en Tránsito (%)</span>
-          <span class="temp-badge badge-green">Meta: < 0.30%</span>
+          <span class="temp-badge badge-green">Meta: &lt; 0.30%</span>
         </div>
         <p style="font-size: 0.75rem; color: #cbd5e1; margin-bottom: 8px;">
           <strong>¿Qué mide?</strong> Volumen evaporado o faltante entre la carga en refinería y la descarga en tanque del cliente.
@@ -335,40 +344,40 @@
         
         <form id="form-daily-entry">
           <div class="form-group">
-            <label class="form-label">Litros de Diesel Vendidos Hoy:</label>
-            <input type="number" id="input-liters" class="form-input" placeholder="Ej. 35000" required>
+            <label class="form-label" for="input-liters">Litros de Diesel Vendidos Hoy:</label>
+            <input type="number" id="input-liters" class="form-input" placeholder="Ej. 35000" min="1" max="500000" step="1" required>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div class="form-group">
-              <label class="form-label">Precio Venta ($/L):</label>
-              <input type="number" step="0.01" id="input-sell-price" class="form-input" placeholder="24.50" required>
+              <label class="form-label" for="input-sell-price">Precio Venta ($/L):</label>
+              <input type="number" step="0.01" min="0.01" max="200.00" id="input-sell-price" class="form-input" placeholder="24.50" required>
             </div>
             <div class="form-group">
-              <label class="form-label">Costo Terminal ($/L):</label>
-              <input type="number" step="0.01" id="input-buy-cost" class="form-input" placeholder="22.10" required>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <div class="form-group">
-              <label class="form-label">Flete Pipa ($/L):</label>
-              <input type="number" step="0.01" id="input-freight" class="form-input" placeholder="0.55" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Merma Estimada (%):</label>
-              <input type="number" step="0.01" id="input-shrinkage" class="form-input" placeholder="0.20">
+              <label class="form-label" for="input-buy-cost">Costo Terminal ($/L):</label>
+              <input type="number" step="0.01" min="0.01" max="200.00" id="input-buy-cost" class="form-input" placeholder="22.10" required>
             </div>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div class="form-group">
-              <label class="form-label">Cobros Recibidos Hoy ($):</label>
-              <input type="number" id="input-collected" class="form-input" placeholder="Ej. 650000" required>
+              <label class="form-label" for="input-freight">Flete Pipa ($/L):</label>
+              <input type="number" step="0.01" min="0.00" max="100.00" id="input-freight" class="form-input" placeholder="0.55" required>
             </div>
             <div class="form-group">
-              <label class="form-label">Pagos Realizados Hoy ($):</label>
-              <input type="number" id="input-payments" class="form-input" placeholder="Ej. 780000" required>
+              <label class="form-label" for="input-shrinkage">Merma Estimada (%):</label>
+              <input type="number" step="0.01" min="0.00" max="100.00" id="input-shrinkage" class="form-input" placeholder="0.20">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label" for="input-collected">Cobros Recibidos Hoy ($):</label>
+              <input type="number" min="0" max="50000000" step="1" id="input-collected" class="form-input" placeholder="Ej. 650000" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-payments">Pagos Realizados Hoy ($):</label>
+              <input type="number" min="0" max="50000000" step="1" id="input-payments" class="form-input" placeholder="Ej. 780000" required>
             </div>
           </div>
 
@@ -402,7 +411,7 @@
       <!-- Tabla de Clientes Clave y Vencimientos -->
       <div class="card">
         <div class="card-title-row">
-          <span class="card-title"><i class="fa-solid fa-users"></i> CARTERA CLIENTES B2B</span>
+          <span class="card-title"><i class="fa-solid fa-users"></i> CARTERA CLIENTES B2B (DEMO)</span>
         </div>
         <div class="table-responsive">
           <table class="custom-table">
@@ -429,9 +438,9 @@
       
       <div class="card" style="text-align: center; padding: 24px 18px;">
         <div style="font-size: 3rem; margin-bottom: 10px;">📊</div>
-        <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;">Exportador Ejecutivo</h2>
+        <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;">Exportador Ejecutivo Seguro</h2>
         <p style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 20px;">
-          Descarga la plantilla financiera completa en formato nativo de Excel (.xlsx) estructurada con 4 pestañas y fórmulas preconfiguradas.
+          Descarga la plantilla financiera en formato Excel (.xlsx) estructurada con 4 pestañas y protección contra inyección de fórmulas.
         </p>
 
         <button class="btn-primary btn-success" id="btn-export-excel-2" style="margin-bottom: 12px;">
@@ -453,10 +462,10 @@
 
       <div class="card">
         <div class="card-title-row">
-          <span class="card-title"><i class="fa-solid fa-mobile-screen"></i> INSTALACIÓN EN ANDROID</span>
+          <span class="card-title"><i class="fa-solid fa-mobile-screen"></i> INSTALACIÓN EN ANDROID (PWA)</span>
         </div>
         <p style="font-size: 0.75rem; color: #cbd5e1; line-height: 1.4;">
-          Para instalar esta aplicación como app nativa en tu teléfono Android:
+          Para instalar esta aplicación como app en tu teléfono Android:
         </p>
         <ol style="font-size: 0.72rem; color: #94a3b8; margin-left: 18px; margin-top: 8px; line-height: 1.6;">
           <li>Abre el enlace en <strong>Google Chrome</strong> en tu móvil Android.</li>
@@ -467,10 +476,13 @@
 
       <div class="card">
         <div class="card-title-row">
-          <span class="card-title"><i class="fa-solid fa-gear"></i> MANTENIMIENTO DE DATOS</span>
+          <span class="card-title"><i class="fa-solid fa-shield-virus"></i> CUSTODIA Y MANTENIMIENTO DE DATOS</span>
         </div>
+        <p style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 12px;">
+          Esta aplicación almacena datos únicamente de forma temporal y sintética en tu navegador. Puedes purgar y reiniciar el almacenamiento en cualquier momento.
+        </p>
         <button class="btn-secondary" id="btn-reset-all-data" style="width: 100%; justify-content: center; color: #f87171; border-color: rgba(239, 68, 68, 0.3);">
-          <i class="fa-solid fa-trash-arrow-up"></i> Restablecer Datos de Ejemplo de la Empresa
+          <i class="fa-solid fa-trash-arrow-up"></i> Purgar y Restablecer Datos Locales
         </button>
       </div>
 

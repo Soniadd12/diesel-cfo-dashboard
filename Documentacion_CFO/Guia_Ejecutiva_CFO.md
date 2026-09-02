@@ -1,5 +1,7 @@
 # Guía Integral del Tablero de Control Financiero (CFO) para Distribución de Diesel
 
+> **MODO DEMO OFFLINE — DATOS SINTÉTICOS**: Este documento y las fórmulas contenidas en el proyecto utilizan métricas sintéticas y teóricas con fines demostrativos y de control de gestión.
+
 Este documento contiene la estructura formal, la matriz de KPIs, el modelo predictivo de flujo de caja y la guía de implementación para el Director General.
 
 ---

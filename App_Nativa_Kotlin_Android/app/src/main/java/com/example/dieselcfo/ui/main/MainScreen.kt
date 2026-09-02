@@ -44,28 +44,48 @@ fun MainScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(ExecutiveSecondary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("⛽", fontSize = 18.sp)
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "DIESEL CFO",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Control Ejecutivo (Demo)",
+                                    fontSize = 11.sp,
+                                    color = ExecutivePrimary
+                                )
+                            }
+                        }
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(ExecutiveSecondary),
-                            contentAlignment = Alignment.Center
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFF59E0B).copy(alpha = 0.15f))
+                                .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
-                            Text("⛽", fontSize = 18.sp)
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
                             Text(
-                                text = "DIESEL CFO",
-                                fontSize = 16.sp,
+                                text = "⚠️ DEMO SINTÉTICA",
+                                fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            Text(
-                                text = "Control Ejecutivo & Flujo 30D",
-                                fontSize = 11.sp,
-                                color = ExecutivePrimary
+                                color = Color(0xFFFBBF24)
                             )
                         }
                     }
@@ -239,7 +259,7 @@ fun DashboardScreen(summary: FinancialSummary, operations: List<OperationRecord>
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    Divider(color = Color.White.copy(alpha = 0.08f))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Row(
